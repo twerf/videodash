@@ -247,6 +247,33 @@ textarea{min-height:96px;resize:vertical}
 .bnav button{flex:1;border:0;background:none;color:var(--tx3);padding:10px 0 8px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;cursor:pointer}
 .bnav button svg{width:20px;height:20px}
 .bnav button.on{color:var(--tx)}
+.ctform{display:flex;flex-direction:column;gap:10px}
+.ctform textarea{min-height:84px}
+.case{border:1px solid var(--line);border-radius:10px;margin-top:10px;background:var(--s1);overflow:hidden}
+.case>.ch{display:flex;gap:10px;align-items:center;padding:12px 14px;cursor:pointer}
+.case .ci{flex:1;min-width:0}
+.case .ci .t{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rul{font-size:11px;font-weight:600;letter-spacing:.04em;border-radius:5px;padding:2px 7px;white-space:nowrap;border:1px solid var(--line2);color:var(--tx2)}
+.rul.g{color:var(--down);border-color:color-mix(in srgb,var(--down) 45%,transparent)}
+.rul.n{color:var(--up);border-color:color-mix(in srgb,var(--up) 45%,transparent)}
+.jbar{display:flex;gap:3px;margin:10px 0 4px}
+.jbar i{flex:1;height:8px;border-radius:2px;background:var(--down)}
+.jbar i.n{background:var(--up)}
+.cb{padding:0 14px 14px;border-top:1px solid var(--line);font-size:14px}
+.cb h4{margin:16px 0 6px;font-size:12px;font-weight:600;color:var(--tx3);text-transform:uppercase;letter-spacing:.05em}
+.cb .hl{font-size:16px;font-weight:600;margin-top:12px}
+.cb ol,.cb ul{margin:0;padding-left:18px}.cb li{margin:5px 0}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.side{border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px}
+.side b{display:block;margin-bottom:4px}
+.side.p b{color:var(--down)}.side.d b{color:var(--up)}
+.jr{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;padding:9px 0;border-top:1px solid var(--line);font-size:13px}
+.jr:first-child{border-top:0}
+.jr .jv{width:8px;height:8px;border-radius:50%;margin-top:6px;background:var(--down)}
+.jr .jv.n{background:var(--up)}
+.jr .jf{grid-column:2;color:var(--tx3);font-size:12px}
+@media (max-width:640px){.sides{grid-template-columns:1fr}}
+
 
 /* station */
 .stline{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--tx2);margin-bottom:14px}
@@ -321,7 +348,7 @@ textarea{min-height:96px;resize:vertical}
 <body>
 <div class="top"><div class="topin">
   <div class="brand">VideoDash</div>
-  <div class="tabs" id="tabs"><button data-v="stats" class="on">Stats</button><button data-v="queue">Queue</button><button data-v="station">Station</button><button data-v="city">City</button><button data-v="money">Money</button><button data-v="line">Assembly Line</button><button data-v="todo">To-do</button></div>
+  <div class="tabs" id="tabs"><button data-v="stats" class="on">Stats</button><button data-v="queue">Queue</button><button data-v="station">Station</button><button data-v="city">City</button><button data-v="money">Money</button><button data-v="line">Assembly Line</button><button data-v="todo">To-do</button><button data-v="court">Court</button></div>
   <div class="sp"></div>
   <span class="upd" id="upd"></span>
   <button class="ibtn" id="refreshBtn" title="Refresh stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button>
@@ -378,6 +405,18 @@ textarea{min-height:96px;resize:vertical}
     <div id="alX"></div>
   </section>
 
+  <section id="v-court" class="hidden">
+    <div class="stline"><span class="dot on" id="ctDot"></span><span id="ctLine">Put an idea on trial: a prosecutor, a defense, 12 jurors voting in secret, then a judge.</span></div>
+    <div class="sec"><div class="ctform">
+      <textarea id="ctIdea" placeholder="Your idea, e.g. post a Curb clip every day for 2 weeks on incoreporate"></textarea>
+      <input type="text" id="ctCtx" placeholder="Extra context (optional)">
+      <div class="picks" id="ctAccts"></div>
+      <button class="btn pri" id="ctGo">Put it on trial</button>
+      <div class="dim" style="font-size:12px">Takes about a minute once it starts. Runs on your PC, so it waits if the PC is off.</div>
+    </div></div>
+    <div id="ctX"></div>
+  </section>
+
   <section id="v-todo" class="hidden">
     <div class="stline"><span class="dot on" id="tdDot"></span><span id="tdLine">Loading...</span></div>
     <div id="tdX"></div>
@@ -431,6 +470,7 @@ textarea{min-height:96px;resize:vertical}
   <button data-v="line"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="7" height="7" rx="1"/><rect x="14" y="4" width="7" height="7" rx="1"/><path d="M3 17h18M7 21l-2-4M17 21l2-4"/></svg>Line</button>
   <button data-v="money"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M17 6.5c-1-1.3-2.8-2-5-2-3 0-5 1.5-5 3.6 0 5 10 2.6 10 7.6 0 2.1-2 3.8-5 3.8-2.3 0-4.2-.8-5.2-2.2"/></svg>Money</button>
   <button data-v="todo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12l3 3 5-6"/></svg>To-do</button>
+  <button data-v="court"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/></svg>Court</button>
   <button data-v="city"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 21h18M5 21V10h4v11M10 21V4h5v17M16 21v-8h3v8"/></svg>City</button>
 </nav>
 <div class="sheet" id="stSheet"><div class="sheetin" id="stSheetIn"></div></div>
@@ -1393,13 +1433,72 @@ $('#tdX').onclick = async (e) => { const r = e.target.closest('[data-td]'); if (
   try { TD = await mutate('todo.json', { items: [] }, (cur) => { const y = (cur.items || []).find((i) => i.id === id); if (y) y.done = x.done; return cur; }, 'todo: ' + (x.done ? 'done ' : 'reopen ') + id); renderTodo(); toast(x.done ? 'Checked off' : 'Reopened'); }
   catch (err) { x.done = !x.done; renderTodo(); toast('Save failed: ' + err.message); } };
 
+// ---------- court ----------
+let CRT = null, ctOpen = null;
+async function loadCourt() {
+  try { CRT = await getJson('court.json', { cases: [] }); } catch (e) { $('#ctLine').textContent = 'Could not load: ' + e.message; return; }
+  renderCourt();
+}
+function renderCourt() {
+  if (S && !$('#ctAccts').children.length) $('#ctAccts').innerHTML = S.accounts.map((a) => `<span class="pick" data-h="${esc(a.handle)}">@${esc(a.handle)}</span>`).join('');
+  const cs = CRT?.cases || [];
+  $('#ctX').innerHTML = cs.length ? `<div class="sec"><div class="sech"><h2>Cases</h2><span class="dim" style="font-size:12px">${cs.length}</span></div>${cs.map(caseHtml).join('')}</div>` : '';
+}
+function caseHtml(c) {
+  const v = c.verdict || {}, t = c.tally || {}, r = (v.ruling || '').toUpperCase();
+  const badge = c.status === 'done' ? `<span class="rul ${r === 'GUILTY' ? 'g' : r === 'NOT GUILTY' ? 'n' : ''}">${esc(r || 'DONE')} ${t.not_guilty ?? ''}–${t.guilty ?? ''}</span>`
+    : c.status === 'failed' ? '<span class="rul g">FAILED</span>' : `<span class="pending">${esc(c.stage || 'Waiting to start…')}</span>`;
+  const open = ctOpen === c.id && c.status === 'done';
+  let body = '';
+  if (open) {
+    const ng = (c.jurors || []).filter((j) => j.vote === 'not guilty');
+    body = `<div class="cb">
+      <div class="hl">${esc(v.headline || '')}</div>
+      <div class="jbar">${(c.jurors || []).map((j) => `<i class="${j.vote === 'not guilty' ? 'n' : ''}" title="${esc(j.persona)}"></i>`).join('')}</div>
+      <div class="dim" style="font-size:12px">${ng.length} say it works · ${12 - ng.length} say it fails</div>
+      <p class="mut" style="margin:10px 0 0">${esc(v.summary || '')}</p>
+      ${(v.flips || []).length ? `<h4>Changes that flip the most votes</h4><ol>${v.flips.map((f) => `<li>${esc(f.change)}<div class="dim" style="font-size:12px">wins over: ${esc(f.flips)}</div></li>`).join('')}</ol>` : ''}
+      ${v.verdict_if_fixed ? `<div class="note" style="margin-top:12px">Better version: ${esc(v.verdict_if_fixed)}</div>` : ''}
+      <h4>The arguments</h4>
+      <div class="sides">${[['p', 'Prosecution: it fails', c.prosecution], ['d', 'Defense: it works', c.defense]].map(([k, l, x]) => `<div class="side ${k}"><b>${l}</b><div>${esc(x?.opening || '')}</div><ul>${(x?.points || []).map((pt) => `<li>${esc(pt)}</li>`).join('')}</ul>${x?.strongest ? `<div class="dim" style="font-size:12px">Strongest: ${esc(x.strongest)}</div>` : ''}</div>`).join('')}</div>
+      <h4>Jury</h4>
+      <div>${(c.jurors || []).map((j) => `<div class="jr"><span class="jv ${j.vote === 'not guilty' ? 'n' : ''}"></span><div><b>${esc(j.persona)}</b> <span class="dim">· ${j.vote === 'not guilty' ? 'works' : 'fails'}${j.confidence ? ` · ${j.confidence}/5` : ''}</span><div class="mut">${esc(j.reason)}</div></div><div class="jf">Would flip if: ${esc(j.flip)}</div></div>`).join('')}</div>
+      <div style="display:flex;gap:8px;margin-top:14px"><button class="btn" data-ct="retry" data-id="${c.id}">Retry with changes</button><button class="btn danger" data-ct="del" data-id="${c.id}">Delete</button></div>
+    </div>`;
+  } else if (ctOpen === c.id && c.status === 'failed') {
+    body = `<div class="cb"><div class="err" style="margin-top:10px">${esc(c.error || 'failed')}</div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn" data-ct="rerun" data-id="${c.id}">Run again</button><button class="btn danger" data-ct="del" data-id="${c.id}">Delete</button></div></div>`;
+  }
+  return `<div class="case"><div class="ch" data-case="${c.id}"><div class="ci"><div class="t">${esc(c.idea)}</div><div class="dim" style="font-size:12px">${(c.accounts || []).map((h) => '@' + esc(h)).join(', ') || 'general'} · ${ago(c.created)} ago</div></div>${badge}</div>${body}</div>`;
+}
+$('#ctAccts').onclick = (e) => e.target.closest('.pick')?.classList.toggle('on');
+$('#ctGo').onclick = async () => {
+  const idea = $('#ctIdea').value.trim(); if (!idea) { $('#ctIdea').focus(); return; }
+  const c = { id: 'c' + uid(), idea, context: $('#ctCtx').value.trim(), accounts: $$('#ctAccts .pick.on').map((p) => p.dataset.h), status: 'pending', created: Date.now() };
+  const b = $('#ctGo'); b.disabled = true; b.textContent = 'Filing…';
+  try { CRT = await mutate('court.json', { cases: [] }, (cur) => { (cur.cases ||= []).unshift(c); return cur; }, 'court: new case'); $('#ctIdea').value = ''; $('#ctCtx').value = ''; $$('#ctAccts .pick.on').forEach((p) => p.classList.remove('on')); renderCourt(); toast('Filed. Trial starts within ~2 min.'); }
+  catch (e) { toast('Failed: ' + e.message); }
+  b.disabled = false; b.textContent = 'Put it on trial';
+};
+$('#ctX').onclick = async (e) => {
+  const a = e.target.closest('[data-ct]');
+  if (a) {
+    const id = a.dataset.id, c = CRT.cases.find((x) => x.id === id); if (!c) return;
+    if (a.dataset.ct === 'retry') { $('#ctIdea').value = c.verdict?.verdict_if_fixed || c.idea; $('#ctCtx').value = c.context || ''; scrollTo({ top: 0, behavior: 'smooth' }); $('#ctIdea').focus(); return; }
+    if (a.dataset.ct === 'del') { if (!confirm('Delete this case?')) return; CRT = await mutate('court.json', { cases: [] }, (cur) => { cur.cases = (cur.cases || []).filter((x) => x.id !== id); return cur; }, 'court: delete'); renderCourt(); return; }
+    if (a.dataset.ct === 'rerun') { CRT = await mutate('court.json', { cases: [] }, (cur) => { const y = cur.cases.find((x) => x.id === id); if (y) Object.assign(y, { status: 'pending', stage: '', error: '' }); return cur; }, 'court: rerun'); renderCourt(); return; }
+  }
+  const h = e.target.closest('[data-case]'); if (!h) return;
+  ctOpen = ctOpen === h.dataset.case ? null : h.dataset.case; renderCourt();
+};
+setInterval(() => { if (TOKEN && view === 'court' && document.visibilityState === 'visible' && (CRT?.cases || []).some((c) => c.status === 'pending' || c.status === 'running')) loadCourt(); }, 12000);
+
 // ---------- shell ----------
 function closeSheet(id) { $('#' + id).classList.remove('on'); if (id === 'qSheet') openId = null; }
 document.addEventListener('click', (e) => { const c = e.target.closest('[data-close]'); if (c) closeSheet(c.dataset.close); else if (e.target.classList.contains('sheet')) closeSheet(e.target.id); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $$('.sheet.on').forEach((s) => closeSheet(s.id)); });
 function setView(v) {
   view = v; $$('#tabs button, #bnav button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
-  $('#v-stats').classList.toggle('hidden', v !== 'stats'); $('#v-queue').classList.toggle('hidden', v !== 'queue'); $('#v-station').classList.toggle('hidden', v !== 'station'); $('#v-money').classList.toggle('hidden', v !== 'money'); if (v === 'money' && TOKEN) getJson('station.json', null).then((s) => { ST = s; renderMoney(); }).catch(() => {}); $('#v-city').classList.toggle('hidden', v !== 'city'); $('#v-todo').classList.toggle('hidden', v !== 'todo'); $('#v-line').classList.toggle('hidden', v !== 'line'); if (v === 'line' && TOKEN) loadLine(); if (v === 'todo' && TOKEN) loadTodo(); if (v === 'station' && TOKEN) loadStation(); if (v === 'city' && TOKEN) loadCity();
+  $('#v-stats').classList.toggle('hidden', v !== 'stats'); $('#v-queue').classList.toggle('hidden', v !== 'queue'); $('#v-station').classList.toggle('hidden', v !== 'station'); $('#v-money').classList.toggle('hidden', v !== 'money'); if (v === 'money' && TOKEN) getJson('station.json', null).then((s) => { ST = s; renderMoney(); }).catch(() => {}); $('#v-city').classList.toggle('hidden', v !== 'city'); $('#v-todo').classList.toggle('hidden', v !== 'todo'); $('#v-court').classList.toggle('hidden', v !== 'court'); if (v === 'court' && TOKEN) loadCourt(); $('#v-line').classList.toggle('hidden', v !== 'line'); if (v === 'line' && TOKEN) loadLine(); if (v === 'todo' && TOKEN) loadTodo(); if (v === 'station' && TOKEN) loadStation(); if (v === 'city' && TOKEN) loadCity();
   history.replaceState(null, '', '#' + v); if (v === 'stats' && S) drawChart(); scrollTo({ top: 0 });
 }
 $$('#tabs button, #bnav button').forEach((b) => b.onclick = () => setView(b.dataset.v));
@@ -1424,6 +1523,7 @@ if (location.hash === '#station') setView('station');
 if (location.hash === '#money') setView('money');
 if (location.hash === '#city') setView('city');
 if (location.hash === '#todo') setView('todo');
+if (location.hash === '#court') setView('court');
 if (location.hash === '#line') setView('line');
 setSS(SS);
 if (TOKEN) load(); else logout();
