@@ -1381,7 +1381,7 @@ setInterval(() => TOKEN && view === 'money' && document.visibilityState === 'vis
 
 // ---------- assembly line ----------
 let AL = null, alF = 'review';
-const AL_ST = { review: 'Needs you', queued: 'Being remade', making: 'Being remade', approved: 'Approved', scrapped: 'Scrapped' };
+const AL_ST = { pitch: 'Needs you', review: 'Needs you', queued: 'Being remade', making: 'Being remade', approved: 'Approved', scrapped: 'Scrapped' };
 const alPend = () => { try { return JSON.parse(localStorage.alPend || '{}'); } catch { return {}; } };
 async function loadLine() { try { AL = await getJson('assembly.json', { items: {} });
   // keep your clicks on screen until the station has processed them (server item gets a newer timestamp)
@@ -1394,12 +1394,13 @@ function renderLine() {
   $('#alFilter').innerHTML = ['review', 'queued', 'approved', 'scrapped'].map((k) => `<button data-alf="${k}" class="${alF === k ? 'on' : ''}">${AL_ST[k]} (${cnt(k)})</button>`).join('');
   const rows = it.filter((x) => (AL_ST[x.status] || x.status) === AL_ST[alF]).sort((a, b) => b.at - a.at);
   $('#alX').innerHTML = rows.map((x) => `<div class="al" data-al="${esc(x.pid)}">
-    <h3>${esc(x.title)}</h3><div class="dim" style="font-size:12px">${x.live ? 'Live on Etsy' : 'Not on Etsy yet (goes live when you approve)'} · round ${x.round}${x.note ? ' · your note: ' + esc(x.note) : ''}${x.todo ? ' · <b>' + esc(x.todo) + '</b>' : ''}${x.etsy_note ? ' · ' + esc(x.etsy_note) : ''}${x.error ? ' · error: ' + esc(x.error) : ''}</div>
+    <h3>${x.pitch ? '<span class="tag" style="margin-right:6px">New idea</span>' : ''}${esc(x.title)}</h3><div class="dim" style="font-size:12px">${x.pitch ? 'Idea only: no photos yet, nothing on Etsy' : x.live ? 'Live on Etsy' : 'Not on Etsy yet (goes live when you approve)'} · round ${x.round}${x.note ? ' · your note: ' + esc(x.note) : ''}${x.todo ? ' · <b>' + esc(x.todo) + '</b>' : ''}${x.etsy_note ? ' · ' + esc(x.etsy_note) : ''}${x.error ? ' · error: ' + esc(x.error) : ''}</div>
     ${x.status === 'queued' || x.status === 'making' ? '<div class="dim" style="margin-top:8px;font-size:13px">Making new listing photos. It comes back here for you to check.</div>' : `<div class="alcols">
       <div class="alcol"><div class="l">Printify (what ships)</div><div class="alimgs">${(x.printify || []).slice(0, 3).map((p, i) => `<img class="${i === 0 ? 'big' : ''}" data-ghimg="${esc(p)}" alt="">`).join('')}</div></div>
-      <div class="alcol"><div class="l">AI listing photos</div><div class="alimgs">${(x.ai || []).map((p, i) => `<img class="${i === 0 ? 'big' : ''}" data-ghimg="${esc(p)}" alt="">`).join('') || '<div class="dim">No photo passed the checker. Tap Fix to remake.</div>'}</div>
-        ${(x.checks || []).length ? `<div class="alchk">Checker: ${x.checks.map((c) => esc(c.split(':')[0])).join(' · ')}</div>` : ''}</div></div>`}
-    ${x.status === 'review' ? `<input class="alnote" placeholder="Note for the fix (optional), e.g. shirt should be white, text is wrong">
+      ${x.pitch ? '' : `<div class="alcol"><div class="l">AI listing photos</div><div class="alimgs">${(x.ai || []).map((p, i) => `<img class="${i === 0 ? 'big' : ''}" data-ghimg="${esc(p)}" alt="">`).join('') || '<div class="dim">No photo passed the checker. Tap Fix to remake.</div>'}</div>
+        ${(x.checks || []).length ? `<div class="alchk">Checker: ${x.checks.map((c) => esc(c.split(':')[0])).join(' · ')}</div>` : ''}</div>`}</div>`}
+    ${x.status === 'review' && x.pitch ? `<input class="alnote" placeholder="Note (optional), e.g. change the wording">
+    <div class="alact"><button class="btn ok" data-alact="approve">Good · Make photos</button><button class="btn sc" data-alact="scrap">Scrap idea</button></div>` : x.status === 'review' ? `<input class="alnote" placeholder="Note for the fix (optional), e.g. shirt should be white, text is wrong">
     <div class="alact"><button class="btn ok" data-alact="approve">Looks the same · Approve</button><button class="btn fx" data-alact="fix">Doesn't match · Fix</button><button class="btn sc" data-alact="scrap">Scrap idea</button></div>` : ''}
   </div>`).join('') || `<div class="tr dim">Nothing here.</div>`;
   $$('#alX img[data-ghimg]').forEach(async (im) => { im.src = await ghImg(im.dataset.ghimg); });
@@ -1412,8 +1413,8 @@ $('#alX').onclick = async (e) => {
   const note = card.querySelector('.alnote')?.value.trim() || '';
   card.querySelectorAll('button').forEach((x) => (x.disabled = true));
   try { await sendOrder({ type: 'assembly', pid, act, text: note });
-    const x = AL.items[pid]; x.status = act === 'approve' ? 'approved' : act === 'scrap' ? 'scrapped' : 'queued'; { const P = alPend(); P[pid] = { status: x.status, t: Date.now() }; localStorage.alPend = JSON.stringify(P); } if (act === 'fix') { x.round++; x.note = note; } renderLine();
-    toast(act === 'approve' ? 'Approved' : act === 'fix' ? 'Sent back to be fixed. It comes back here when redone.' : 'Scrapped'); }
+    const x = AL.items[pid]; x.status = act === 'approve' ? (x.pitch ? 'queued' : 'approved') : act === 'scrap' ? 'scrapped' : 'queued'; { const P = alPend(); P[pid] = { status: x.status, t: Date.now() }; localStorage.alPend = JSON.stringify(P); } if (act === 'fix') { x.round++; x.note = note; } renderLine();
+    toast(act === 'approve' ? (AL.items[pid].pitch ? 'Making photos. It comes back here when done.' : 'Approved') : act === 'fix' ? 'Sent back to be fixed. It comes back here when redone.' : 'Scrapped'); }
   catch (err) { card.querySelectorAll('button').forEach((x) => (x.disabled = false)); toast('Failed: ' + err.message); } };
 setInterval(() => TOKEN && view === 'line' && document.visibilityState === 'visible' && loadLine(), 30000);
 
