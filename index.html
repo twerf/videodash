@@ -1400,8 +1400,8 @@ function renderLine() {
       ${x.pitch ? '' : `<div class="alcol"><div class="l">AI listing photos</div><div class="alimgs">${(x.ai || []).map((p, i) => `<img class="${i === 0 ? 'big' : ''}" data-ghimg="${esc(p)}" alt="">`).join('') || '<div class="dim">No photo passed the checker. Tap Fix to remake.</div>'}</div>
         ${(x.checks || []).length ? `<div class="alchk">Checker: ${x.checks.map((c) => esc(c.split(':')[0])).join(' · ')}</div>` : ''}</div>`}</div>`}
     ${x.status === 'review' && x.pitch ? `<input class="alnote" placeholder="Note (optional), e.g. change the wording">
-    <div class="alact"><button class="btn ok" data-alact="approve">Good · Make photos</button><button class="btn sc" data-alact="scrap">Scrap idea</button></div>` : x.status === 'review' ? `<input class="alnote" placeholder="Note for the fix (optional), e.g. shirt should be white, text is wrong">
-    <div class="alact"><button class="btn ok" data-alact="approve">Looks the same · Approve</button><button class="btn fx" data-alact="fix">Doesn't match · Fix</button><button class="btn sc" data-alact="scrap">Scrap idea</button></div>` : ''}
+    <div class="alact"><button class="btn ok" data-alact="approve">Good · Make photos</button><button class="btn sc" data-alact="scrap">Scrap idea</button></div>` : x.status === 'review' ? `<input class="alnote" placeholder="What should change? e.g. bigger graphic, different font, new photos, white shirt">
+    <div class="alact"><button class="btn ok" data-alact="approve">Approve</button><button class="btn fx" data-alact="fix">Fix</button><button class="btn sc" data-alact="scrap">Scrap idea</button></div>` : ''}
   </div>`).join('') || `<div class="tr dim">Nothing here.</div>`;
   $$('#alX img[data-ghimg]').forEach(async (im) => { im.src = await ghImg(im.dataset.ghimg); });
 }
