@@ -53,6 +53,7 @@ main{max-width:1040px;margin:0 auto;padding:20px 20px 100px}
 .chip .pl{font-size:11px;opacity:.6;margin-left:4px}
 
 /* kpis */
+.pm2{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.pm2 .mt{font:500 11px var(--mono);padding:1px 6px;border-radius:5px;background:var(--s2);color:var(--tx2);white-space:nowrap}.pm2 .mt.hi{background:rgba(61,220,132,.16);color:#3ddc84}.pm2 .mt.lo{background:rgba(255,79,109,.14);color:#ff6b84}.pm2 .mt.st{background:rgba(91,141,239,.16);color:#8fb0f5}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:10px;background:var(--s1);margin-top:16px}
 .kpi{padding:14px 16px;border-left:1px solid var(--line)}
 .kpi:first-child{border-left:0}
@@ -675,6 +676,7 @@ function computeBase() {
     const p = vs.map(perf).filter((x) => x != null), e = vs.map((v) => at(v, 3)).filter((x) => x != null);
     const old = vs.filter((v) => ageH(v) >= 12 && v.views != null).map((v) => v.views);
     BASE[a.id] = { d1: p.length >= 3 ? median(p) : old.length >= 3 ? median(old) : null, h3: e.length >= 3 ? median(e) : null };
+    for (const k of ['saves', 'shares', 'likes', 'comments']) BASE[a.id][k] = vs.filter((v) => v.views >= 50).length >= 3 ? medRate(vs, k) : null;
   }
 }
 function flagOf(v) {
@@ -716,11 +718,7 @@ function renderStats() {
     <div class="kpi"><div class="l">Views</div><div class="v num">${fmt(views)}</div>${d(dv)}</div>
     <div class="kpi"><div class="l">Followers</div><div class="v num">${fmt(fol)}</div>${d(df)}</div>
     <div class="kpi"><div class="l">Likes</div><div class="v num">${fmt(likes)}</div>${d(dl)}</div>
-    <div class="kpi"><div class="l">Posts</div><div class="v num">${vids.length}</div><div class="d dim">${week} this week</div></div>
-    <div class="kpi" title="median saves / views"><div class="l">Save rate</div><div class="v num">${pct(medRate(vids, 'saves'))}</div><div class="d dim">typical post</div></div>
-    <div class="kpi" title="median shares / views"><div class="l">Share rate</div><div class="v num">${pct(medRate(vids, 'shares'))}</div><div class="d dim">typical post</div></div>
-    <div class="kpi" title="median likes / views"><div class="l">Like rate</div><div class="v num">${pct(medRate(vids, 'likes'))}</div><div class="d dim">typical post</div></div>
-    <div class="kpi" title="median comments / views"><div class="l">Comment rate</div><div class="v num">${pct(medRate(vids, 'comments'))}</div><div class="d dim">typical post</div></div>`;
+    <div class="kpi"><div class="l">Posts</div><div class="v num">${vids.length}</div><div class="d dim">${week} this week</div></div>`;
   const errs = Object.entries(S.errors || {}).filter(([id]) => sel.includes(id));
   $('#errs').innerHTML = errs.map(([id, m]) => `<div class="warn">@${esc(acct(id).handle)}: last refresh failed (${esc(m)}). Showing older numbers.</div>`).join('');
 
@@ -749,7 +747,8 @@ function renderStats() {
       return `<div class="tr post" data-id="${esc(v.id)}">
         ${v.thumb ? `<img src="${esc(v.thumb)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'thumbph'}))">` : '<div class="thumbph"></div>'}
         <div style="min-width:0"><div class="ptitle">${esc(cleanTitle(v.title)) || '<span class="dim">No caption</span>'}</div>
-          <div class="pmeta">${fl ? `<span class="flag ${fl.cls}">${fl.txt}</span>` : ''}${multi ? '@' + esc(a.handle) + ' · ' : ''}${plat(v.platform)} · ${ago(v.posted)}${v.duration ? ' · ' + v.duration + 's' : ''}</div></div>
+          <div class="pmeta">${fl ? `<span class="flag ${fl.cls}">${fl.txt}</span>` : ''}${multi ? '@' + esc(a.handle) + ' · ' : ''}${plat(v.platform)} · ${ago(v.posted)}${v.duration ? ' · ' + v.duration + 's' : ''}</div>
+          <div class="pm2">${[['saves', 'saved', 'saves'], ['shares', 'shared', 'shares'], ['likes', 'liked', 'likes'], ['comments', 'commented', 'comments']].filter(([k]) => !(yt && (k === 'saves' || k === 'shares'))).map(([k, w]) => { const r = rate(v, k), m = BASE[v.account]?.[k]; const c = r == null || m == null ? '' : r >= m * 1.5 ? 'hi' : r <= m * 0.6 ? 'lo' : ''; return `<span class="mt ${c}" title="${w} / views. this account's typical: ${pct(m)}">${pct(r)} ${k === 'comments' ? 'comm.' : k}</span>`; }).join('')}${vph(v) != null && ageH(v) < 168 ? `<span class="mt">${fmt(Math.round(vph(v)))}/h</span>` : ''}${STU(v)?.avgWatch ? `<span class="mt st">${esc(String(STU(v).avgWatch))} watch</span>` : ''}${STU(v)?.avgSlide ? `<span class="mt st">slide ${esc(String(STU(v).avgSlide))}</span>` : ''}</div></div>
         <div class="r"><div class="num pv">${fmt(v.views)}</div><span class="sub ${g > 0 ? 'up' : 'dim'}">${g == null ? '' : sgn(g)}</span></div>
         <div class="r num">${at(v, 24) != null ? fmt(at(v, 24)) : ageH(v) < 24 ? '<span class="dim">' + Math.floor(ageH(v)) + 'h old</span>' : '<span class="dim">–</span>'}</div>
         <div class="r num">${yt ? '<span class="dim">–</span>' : pct(rate(v, 'shares'))}</div><div class="r num">${yt ? '<span class="dim">–</span>' : pct(rate(v, 'saves'))}</div><div class="r num">${pct(e)}</div>
