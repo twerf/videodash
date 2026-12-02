@@ -881,7 +881,7 @@ function openItem(id) {
     ${q.when ? `<div class="field"><div class="fl">Planned</div><div>${whenFmt(q.when)}</div></div>` : ''}
     ${q.notes ? `<div class="field"><div class="fl">Notes</div><div class="mut">${esc(q.notes)}</div></div>` : ''}
     ${q.aiNote ? `<div class="note">Why this caption: ${esc(q.aiNote)}</div>` : ''}
-    <div class="acts">${q.file ? '<button class="btn" data-act="save">Save video</button>' : ''}<button class="btn" data-act="edit">Edit</button>${q.file && q.autofill !== 'pending' ? '<button class="btn" data-act="rewrite">Rewrite caption</button>' : ''}<button class="btn danger" data-act="del">Delete</button></div>`;
+    <div class="acts">${q.file ? `<button class="btn${readyFiles[q.file.sha] ? ' pri' : ''}" data-act="save">${readyFiles[q.file.sha] ? 'Save to Photos' : 'Save video'}</button>` : ''}<button class="btn" data-act="edit">Edit</button>${q.file && q.autofill !== 'pending' ? '<button class="btn" data-act="rewrite">Rewrite caption</button>' : ''}<button class="btn danger" data-act="del">Delete</button></div>`;
   $('#qSheet').classList.add('on');
 }
 $('#qSheetIn').onclick = async (e) => {
@@ -902,16 +902,18 @@ $('#qSheetIn').onclick = async (e) => {
   const act = e.target.closest('[data-act]')?.dataset.act;
   if (act === 'load') {
     const box = e.target.closest('[data-act]'); box.innerHTML = '<span>Loading…</span>';
-    try { const b = await videoBlob(q.file); $('#vbox').innerHTML = `<div class="vid"><video controls playsinline src="${URL.createObjectURL(b)}"></video></div>`; }
+    try { const b = await videoBlob(q.file); readyFiles[q.file.sha] ||= new File([b], (q.file.name || 'video.mp4').replace(/\.\w+$/, '') + '.mp4', { type: 'video/mp4' }); $('#vbox').innerHTML = `<div class="vid"><video controls playsinline src="${URL.createObjectURL(b)}"></video></div>`; }
     catch (err) { box.innerHTML = '<span>Failed: ' + esc(err.message) + '</span>'; }
   }
   if (act === 'save') {
-    const btn = e.target; btn.textContent = 'Loading…';
-    try { const b = await videoBlob(q.file), f = new File([b], q.file.name || 'video.mp4', { type: b.type });
-      if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f] }).catch(() => {});
-      else { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); } }
-    catch (err) { toast('Failed: ' + err.message); }
-    btn.textContent = 'Save video';
+    // iPhone only opens the share sheet right after a tap, so: tap 1 downloads, tap 2 opens Save to Photos
+    const btn = e.target.closest('button'), ready = readyFiles[q.file.sha];
+    if (ready) { shareFiles([ready]); return; }
+    btn.textContent = 'Loading…'; btn.disabled = true;
+    try { const b = await videoBlob(q.file); readyFiles[q.file.sha] = new File([b], (q.file.name || 'video.mp4').replace(/\.\w+$/, '') + '.mp4', { type: 'video/mp4' });
+      btn.textContent = 'Tap again to save'; btn.classList.add('pri'); }
+    catch (err) { toast('Failed: ' + err.message); btn.textContent = 'Save video'; }
+    btn.disabled = false;
   }
   if (act === 'edit') { closeSheet('qSheet'); openForm(q); }
   if (act === 'rewrite') {
@@ -924,6 +926,12 @@ $('#qSheetIn').onclick = async (e) => {
   }
 };
 
+const readyFiles = {};
+function shareFiles(files) {
+  if (navigator.canShare?.({ files })) {
+    navigator.share({ files }).catch((err) => { if (err.name !== 'AbortError') toast("Couldn't open share: " + err.message); });
+  } else for (const f of files) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }
+}
 const slideCache = {};
 const slideBlob = (sl) => (slideCache[sl.sha] ||= gh(`/git/blobs/${sl.sha}`, {}, 'blob').then((b) => new Blob([b], { type: 'image/jpeg' })).catch((e) => { delete slideCache[sl.sha]; throw e; }));
 function openSlides(q) {
