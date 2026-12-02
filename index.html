@@ -643,7 +643,7 @@ const ids = () => F === 'all' ? S.accounts.map((a) => a.id) : [F];
 
 async function load() {
   if (!TOKEN) return logout();
-  try { S = await api('/api/state'); if (F !== 'all' && !S.accounts.some((a) => a.id === F)) F = 'all'; render(); }
+  try { S = await api('/api/state'); try { S.studio = await getJson('studio.json', {}) || {}; } catch { S.studio = {}; } if (F !== 'all' && !S.accounts.some((a) => a.id === F)) F = 'all'; render(); }
   catch (e) { if (e.message !== 'bad key') toast('Load failed: ' + e.message); }
 }
 
@@ -658,6 +658,9 @@ const H = 3600e3;
 const ageH = (v) => v.posted ? (Date.now() - v.posted) / H : null;
 const at = (v, h) => v.ms?.['h' + h] ?? null;
 const rate = (v, k) => v.views && v[k] != null ? v[k] / v.views * 100 : null;
+const vph = (v) => { const h = ageH(v); return h && v.views != null ? v.views / Math.max(h, 1) : null; };
+const STU = (v) => S.studio?.[v.id] || null;
+const medRate = (vs, k) => median(vs.filter((v) => v.platform !== 'youtube' && v.views >= 50 && v[k] != null).map((v) => v[k] / v.views * 100));
 const pct = (x) => x == null ? '–' : (x >= 10 ? x.toFixed(0) : x.toFixed(1)) + '%';
 const median = (a) => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
 // comparable "performance" number: views at 24h, or total views for posts that are past 24h but missed the 24h snapshot
@@ -713,7 +716,11 @@ function renderStats() {
     <div class="kpi"><div class="l">Views</div><div class="v num">${fmt(views)}</div>${d(dv)}</div>
     <div class="kpi"><div class="l">Followers</div><div class="v num">${fmt(fol)}</div>${d(df)}</div>
     <div class="kpi"><div class="l">Likes</div><div class="v num">${fmt(likes)}</div>${d(dl)}</div>
-    <div class="kpi"><div class="l">Posts</div><div class="v num">${vids.length}</div><div class="d dim">${week} this week</div></div>`;
+    <div class="kpi"><div class="l">Posts</div><div class="v num">${vids.length}</div><div class="d dim">${week} this week</div></div>
+    <div class="kpi" title="median saves / views"><div class="l">Save rate</div><div class="v num">${pct(medRate(vids, 'saves'))}</div><div class="d dim">typical post</div></div>
+    <div class="kpi" title="median shares / views"><div class="l">Share rate</div><div class="v num">${pct(medRate(vids, 'shares'))}</div><div class="d dim">typical post</div></div>
+    <div class="kpi" title="median likes / views"><div class="l">Like rate</div><div class="v num">${pct(medRate(vids, 'likes'))}</div><div class="d dim">typical post</div></div>
+    <div class="kpi" title="median comments / views"><div class="l">Comment rate</div><div class="v num">${pct(medRate(vids, 'comments'))}</div><div class="d dim">typical post</div></div>`;
   const errs = Object.entries(S.errors || {}).filter(([id]) => sel.includes(id));
   $('#errs').innerHTML = errs.map(([id, m]) => `<div class="warn">@${esc(acct(id).handle)}: last refresh failed (${esc(m)}). Showing older numbers.</div>`).join('');
 
@@ -747,14 +754,16 @@ function renderStats() {
         <div class="r num">${at(v, 24) != null ? fmt(at(v, 24)) : ageH(v) < 24 ? '<span class="dim">' + Math.floor(ageH(v)) + 'h old</span>' : '<span class="dim">–</span>'}</div>
         <div class="r num">${yt ? '<span class="dim">–</span>' : pct(rate(v, 'shares'))}</div><div class="r num">${yt ? '<span class="dim">–</span>' : pct(rate(v, 'saves'))}</div><div class="r num">${pct(e)}</div>
         <div class="detail">
-          <div class="dt"><div class="l">Likes</div><div class="v">${fmt(v.likes)}</div></div>
-          <div class="dt"><div class="l">Comments</div><div class="v">${fmt(v.comments)}</div></div>
+          <div class="dt"><div class="l">Likes</div><div class="v">${fmt(v.likes)} <span class="dim">${pct(rate(v, 'likes'))}</span></div></div>
+          <div class="dt"><div class="l">Comments</div><div class="v">${fmt(v.comments)} <span class="dim">${pct(rate(v, 'comments'))}</span></div></div>
           <div class="dt"><div class="l">Shares</div><div class="v">${yt ? '–' : fmt(v.shares) + ' <span class="dim">' + pct(rate(v, 'shares')) + '</span>'}</div></div>
           <div class="dt"><div class="l">Saves</div><div class="v">${yt ? '–' : fmt(v.saves) + ' <span class="dim">' + pct(rate(v, 'saves')) + '</span>'}</div></div>
           <div class="dt"><div class="l">At 3h</div><div class="v">${fmt(at(v, 3))}</div></div>
           <div class="dt"><div class="l">At 24h</div><div class="v">${fmt(at(v, 24))}</div></div>
           <div class="dt"><div class="l">At 3 days</div><div class="v">${fmt(at(v, 72))}</div></div>
           <div class="dt"><div class="l">vs typical</div><div class="v">${relPerf(v) != null ? relPerf(v).toFixed(1) + '×' : '–'}</div></div>
+          <div class="dt"><div class="l">Views / hour</div><div class="v">${vph(v) != null ? fmt(Math.round(vph(v))) : '–'} <span class="dim">avg since post</span></div></div>
+          ${(() => { const t = STU(v); if (!t) return ''; const f = [['Avg watch', t.avgWatch], ['Watched full', t.fullPct != null ? t.fullPct + '%' : null], ['Avg slide', t.avgSlide], ['New followers', t.newFollowers], ['From For You', t.fyPct != null ? t.fyPct + '%' : null], ['Profile views', t.profileViews]]; return f.filter((x) => x[1] != null && x[1] !== '').map(([l, x]) => `<div class="dt"><div class="l">${l} <span class="dim">studio</span></div><div class="v">${esc(String(x))}</div></div>`).join('') + (t.at ? `<div class="dt"><div class="l">Studio data</div><div class="v dim">${ago(t.at)} ago</div></div>` : ''); })()}
           <a class="olink" href="${esc(v.url)}" target="_blank" rel="noopener">Open on ${yt ? 'YouTube' : 'TikTok'} ↗</a>
         </div></div>`;
     }).join('') || '<div class="empty">No posts yet</div>') +
