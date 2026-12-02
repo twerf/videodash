@@ -115,6 +115,14 @@ canvas{display:block;width:100%}
 
 /* queue */
 .qbar{display:flex;gap:8px;align-items:center}
+.qkind{display:flex;gap:0;margin:0 0 12px;border:1px solid var(--line2);border-radius:9px;padding:3px;background:var(--s1)}
+.qkind button{flex:1;font:inherit;font-size:13.5px;font-weight:500;padding:7px 10px;border:0;border-radius:7px;background:transparent;color:var(--tx2);cursor:pointer}
+.qkind button.on{background:var(--s2);color:var(--tx);box-shadow:0 0 0 1px var(--line2)}
+.sstrip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:4px -4px 0;padding:4px;scrollbar-width:none}
+.sstrip::-webkit-scrollbar{display:none}
+.sstrip .sl{flex:none;width:58%;max-width:260px;aspect-ratio:3/4;border-radius:10px;background:var(--s2);scroll-snap-align:start;position:relative;overflow:hidden}
+.sstrip .sl img{width:100%;height:100%;object-fit:cover;display:block}
+.sstrip .sl b{position:absolute;left:6px;top:6px;font:500 11px var(--mono);background:rgba(0,0,0,.6);color:#fff;padding:1px 6px;border-radius:5px}
 .btn{border:1px solid var(--line2);background:var(--s2);color:var(--tx);border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:500;white-space:nowrap}
 .btn:hover{border-color:#3d4148}
 .btn.pri{background:var(--tx);color:var(--bg);border-color:var(--tx)}
@@ -458,6 +466,7 @@ textarea{min-height:96px;resize:vertical}
   </section>
 
   <section id="v-queue" class="hidden">
+    <div class="qkind" id="qKind"><button data-k="videos">Videos</button><button data-k="slides">Slideshows</button></div>
     <div class="qbar"><div class="chips" id="qChips" style="flex:1;margin-right:0"></div><button class="btn pri" id="newBtn">+ New</button></div>
     <div id="qList"></div>
   </section>
@@ -583,7 +592,7 @@ async function api(url, opt = {}) {
   if (p.startsWith('/api/queue/') && opt.method === 'DELETE') {
     const id = p.split('/').pop(); let gone;
     await mutate('queue.json', [], (q) => { gone = q.find((x) => x.id === id); return q.filter((x) => x.id !== id); }, 'queue: delete');
-    if (gone?.file?.branch) await gh(`/git/refs/heads/${gone.file.branch}`, { method: 'DELETE' }).catch(() => {});
+    const br = gone?.file?.branch || gone?.branch; if (br && br.startsWith('media-')) await gh(`/git/refs/heads/${br}`, { method: 'DELETE' }).catch(() => {});
     return { ok: true };
   }
   if (p === '/api/upload') {
@@ -628,7 +637,7 @@ async function api(url, opt = {}) {
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 
-let pendingFiles = [], S = null, F = localStorage.getItem('vd_f') || 'all', SORT = 'new', RANGE = 7, SHOWN = 15, QF = 'open', editing = null, pendingFile = null, view = 'stats';
+let pendingFiles = [], S = null, F = localStorage.getItem('vd_f') || 'all', SORT = 'new', RANGE = 7, SHOWN = 15, QF = 'open', QK = localStorage.vd_qk || 'videos', editing = null, pendingFile = null, view = 'stats';
 const acct = (id) => S.accounts.find((a) => a.id === id) || { id, handle: id, platform: 'tiktok' };
 const ids = () => F === 'all' ? S.accounts.map((a) => a.id) : [F];
 
@@ -820,29 +829,35 @@ const parseTags = (s) => [...new Set(String(s || '').split(/[\s,]+/).map((t) => 
 const descOf = (q) => { const d = (q.description || '').trim(), t = parseTags(q.hashtags).join(' '); return t && !d.includes(t.split(' ')[0]) ? [d, t].filter(Boolean).join('\n\n') : d; };
 const capOf = (q) => q.caption || q.title || '';
 const whenFmt = (w) => w ? new Date(w).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+const isSl = (q) => q.kind === 'slides';
 function renderQueue() {
-  const n = (st) => S.queue.filter((q) => st === 'open' ? q.status !== 'posted' : q.status === st).length;
+  $$('#qKind button').forEach((b) => b.classList.toggle('on', b.dataset.k === QK));
+  $('#newBtn').classList.toggle('hidden', QK === 'slides');
+  const Q = S.queue.filter((q) => (QK === 'slides') === isSl(q));
+  const n = (st) => Q.filter((q) => st === 'open' ? q.status !== 'posted' : q.status === st).length;
   $('#qChips').innerHTML = [['open', 'To post'], ['posted', 'Posted']].map(([k, l]) => `<button class="chip ${QF === k ? 'on' : ''}" data-q="${k}">${l} <span class="pl">${n(k)}</span></button>`).join('');
   const groups = QF === 'posted' ? [['posted', 'Posted']] : [['ready', 'Ready to post'], ['draft', 'Drafts']];
   const html = groups.map(([st, label]) => {
-    const items = S.queue.filter((q) => q.status === st).sort((a, b) => st === 'posted' ? (b.updated || 0) - (a.updated || 0) : (a.when || '9').localeCompare(b.when || '9'));
+    const items = Q.filter((q) => q.status === st).sort((a, b) => st === 'posted' ? (b.updated || 0) - (a.updated || 0) : (a.when || '9').localeCompare(b.when || '9'));
     if (!items.length) return '';
     return `<div class="qgroup"><div class="sech"><h2>${label}</h2><span class="dim num">${items.length}</span></div><div class="tbl">` + items.map((q) => {
       const done = Object.keys(q.postedTo || {}).length, tot = (q.accounts || []).length;
       return `<div class="tr qrow" data-id="${q.id}"><div class="cov">${q.thumb ? `<img src="${q.thumb}" alt="">` : ''}<span class="dot ${q.status}"></span></div>
         <div style="min-width:0"><div class="qt">${esc(capOf(q) || (q.description || '').split('\n')[0]) || `<span class="dim">${q.autofill === 'pending' ? 'New video' : 'Untitled'}</span>`}</div>
-        <div class="qm">${q.autofill === 'pending' ? '<span class="pending">Writing caption… · </span>' : ''}${(q.autofill || '').startsWith('failed') ? '<span class="down">Caption failed · </span>' : ''}${(q.accounts || []).map((id) => '@' + esc(acct(id).handle)).join(', ') || 'no accounts picked'}${tot && st !== 'posted' && done ? ` · ${done}/${tot} posted` : ''}${q.file ? '' : ' · no video'}</div></div>
+        <div class="qm">${q.autofill === 'pending' ? '<span class="pending">Writing caption… · </span>' : ''}${(q.autofill || '').startsWith('failed') ? '<span class="down">Caption failed · </span>' : ''}${isSl(q) ? `${q.slides.length} slides${q.sound ? ' · ♪ ' + esc(q.sound) : ''}` : `${(q.accounts || []).map((id) => '@' + esc(acct(id).handle)).join(', ') || 'no accounts picked'}${tot && st !== 'posted' && done ? ` · ${done}/${tot} posted` : ''}${q.file ? '' : ' · no video'}`}</div></div>
         <span class="qwhen">${q.when ? whenFmt(q.when) : ''}</span><span class="chev">›</span></div>`;
     }).join('') + '</div></div>';
   }).join('');
-  $('#qList').innerHTML = html || `<div class="empty" style="margin-top:20px">${QF === 'posted' ? 'Nothing posted from the queue yet' : 'Queue is empty. Tap + New to add a video.'}</div>`;
+  $('#qList').innerHTML = html || `<div class="empty" style="margin-top:20px">${QF === 'posted' ? 'Nothing posted from the queue yet' : QK === 'slides' ? 'No slideshows waiting. New ones show up here automatically.' : 'Queue is empty. Tap + New to add a video.'}</div>`;
 }
+$('#qKind').onclick = (e) => { const b = e.target.closest('[data-k]'); if (b) { QK = b.dataset.k; localStorage.vd_qk = QK; renderQueue(); } };
 $('#qChips').onclick = (e) => { const c = e.target.closest('[data-q]'); if (c) { QF = c.dataset.q; renderQueue(); } };
 $('#qList').onclick = (e) => { const r = e.target.closest('[data-id]'); if (r) openItem(r.dataset.id); };
 
 let openId = null;
 function openItem(id) {
   openId = id; const q = S.queue.find((x) => x.id === id); if (!q) return closeSheet('qSheet');
+  if (isSl(q)) return openSlides(q);
   const desc = descOf(q);
   $('#qSheetIn').innerHTML = `
     <div class="sheeth"><span class="dot ${q.status}"></span><h3>${esc(capOf(q) || (q.description || '').split('\n')[0]) || 'Untitled'}</h3><button class="ibtn" data-close="qSheet">&times;</button></div>
@@ -898,6 +913,46 @@ $('#qSheetIn').onclick = async (e) => {
     try { await api('/api/queue/' + q.id, { method: 'DELETE' }); toast('Deleted'); } catch (err) { toast('Delete failed: ' + err.message); load(); }
   }
 };
+
+const slideCache = {};
+const slideBlob = (sl) => (slideCache[sl.sha] ||= gh(`/git/blobs/${sl.sha}`, {}, 'blob').then((b) => new Blob([b], { type: 'image/jpeg' })).catch((e) => { delete slideCache[sl.sha]; throw e; }));
+function openSlides(q) {
+  const posted = q.status === 'posted';
+  $('#qSheetIn').innerHTML = `
+    <div class="sheeth"><span class="dot ${q.status}"></span><h3>${esc(q.caption || 'Slideshow')}</h3><button class="ibtn" data-close="qSheet">&times;</button></div>
+    <div class="sstrip">${q.slides.map((sl, i) => `<div class="sl"><img data-sl="${i}" alt=""><b>${i + 1}</b></div>`).join('')}</div>
+    <button class="btn pri" data-sact="dl" style="width:100%;margin-top:12px">Download all ${q.slides.length} slides</button>
+    <div class="note">Saves them to your photos in order (1 → ${q.slides.length}). In TikTok pick them in that order.</div>
+    ${q.sound ? `<div class="field"><div class="fl">Sound</div><div>♪ ${esc(q.sound)} <span class="dim">(search it in TikTok's sound picker)</span></div></div>` : ''}
+    <div class="field"><div class="fl">Description<span class="sp"></span><button class="copyb" data-scopy="1">Copy</button></div><div class="box">${esc(q.description || '') || '<span class="dim">empty</span>'}</div></div>
+    <button class="btn" data-scopy="1" style="width:100%;margin-top:12px">Copy description</button>
+    <div class="acts"><button class="btn" data-sact="posted">${posted ? 'Move back to To post' : 'Mark as posted'}</button><button class="btn danger" data-sact="del">Delete</button></div>`;
+  $('#qSheet').classList.add('on');
+  $$('#qSheetIn img[data-sl]').forEach(async (im) => { try { im.src = URL.createObjectURL(await slideBlob(q.slides[+im.dataset.sl])); } catch {} });
+}
+$('#qSheetIn').addEventListener('click', async (e) => {
+  const q = S.queue.find((x) => x.id === openId); if (!q || !isSl(q)) return;
+  if (e.target.closest('[data-scopy]')) { await navigator.clipboard.writeText(q.description || ''); return toast('Copied'); }
+  const act = e.target.closest('[data-sact]')?.dataset.sact; if (!act) return;
+  if (act === 'dl') {
+    const btn = e.target.closest('button'), lab = btn.textContent; btn.textContent = 'Loading…'; btn.disabled = true;
+    try {
+      const files = [];
+      for (let i = 0; i < q.slides.length; i++) { btn.textContent = `Loading ${i + 1}/${q.slides.length}…`; files.push(new File([await slideBlob(q.slides[i])], `${q.slug || 'slide'}-${String(i + 1).padStart(2, '0')}.jpg`, { type: 'image/jpeg' })); }
+      if (navigator.canShare?.({ files })) await navigator.share({ files }).catch(() => {});
+      else for (const f of files) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); await new Promise((r) => setTimeout(r, 350)); }
+    } catch (err) { toast('Failed: ' + err.message); }
+    btn.textContent = lab; btn.disabled = false;
+  }
+  if (act === 'posted') {
+    q.status = q.status === 'posted' ? 'ready' : 'posted'; openSlides(q); renderQueue();
+    try { await api('/api/queue', { method: 'POST', body: JSON.stringify({ id: q.id, status: q.status }) }); toast(q.status === 'posted' ? 'Marked as posted' : 'Moved back'); } catch (err) { toast('Save failed: ' + err.message); load(); }
+  }
+  if (act === 'del' && confirm('Delete this slideshow?')) {
+    closeSheet('qSheet'); S.queue = S.queue.filter((x) => x.id !== q.id); renderQueue();
+    try { await api('/api/queue/' + q.id, { method: 'DELETE' }); toast('Deleted'); } catch (err) { toast('Delete failed: ' + err.message); load(); }
+  }
+});
 
 const videoCache = {};
 async function videoBlob(file) {
