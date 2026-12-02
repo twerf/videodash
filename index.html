@@ -924,15 +924,15 @@ function openSlides(q) {
     <button class="btn pri" data-sact="dl" style="width:100%;margin-top:12px">Download all ${q.slides.length} slides</button>
     <div class="note">Saves them to your photos in order (1 → ${q.slides.length}). In TikTok pick them in that order.</div>
     ${q.sound ? `<div class="field"><div class="fl">Sound</div><div>♪ ${esc(q.sound)} <span class="dim">(search it in TikTok's sound picker)</span></div></div>` : ''}
-    <div class="field"><div class="fl">Description<span class="sp"></span><button class="copyb" data-scopy="1">Copy</button></div><div class="box">${esc(q.description || '') || '<span class="dim">empty</span>'}</div></div>
-    <button class="btn" data-scopy="1" style="width:100%;margin-top:12px">Copy description</button>
+    <div class="field"><div class="fl">Caption <span class="dim">(top box in TikTok)</span><span class="sp"></span><button class="copyb" data-scopy="ttcap">Copy</button></div><div class="box">${esc(q.ttcap || '') || '<span class="dim">empty</span>'}</div></div>
+    <div class="field"><div class="fl">Description <span class="dim">(long box below)</span><span class="sp"></span><button class="copyb" data-scopy="description">Copy</button></div><div class="box" style="white-space:pre-wrap">${esc(q.description || '') || '<span class="dim">empty</span>'}</div></div>
     <div class="acts"><button class="btn" data-sact="posted">${posted ? 'Move back to To post' : 'Mark as posted'}</button><button class="btn danger" data-sact="del">Delete</button></div>`;
   $('#qSheet').classList.add('on');
   $$('#qSheetIn img[data-sl]').forEach(async (im) => { try { im.src = URL.createObjectURL(await slideBlob(q.slides[+im.dataset.sl])); } catch {} });
 }
 $('#qSheetIn').addEventListener('click', async (e) => {
   const q = S.queue.find((x) => x.id === openId); if (!q || !isSl(q)) return;
-  if (e.target.closest('[data-scopy]')) { await navigator.clipboard.writeText(q.description || ''); return toast('Copied'); }
+  const cp = e.target.closest('[data-scopy]'); if (cp) { await navigator.clipboard.writeText(q[cp.dataset.scopy] || ''); return toast(cp.dataset.scopy === 'ttcap' ? 'Caption copied' : 'Description copied'); }
   const act = e.target.closest('[data-sact]')?.dataset.sact; if (!act) return;
   if (act === 'dl') {
     const btn = e.target.closest('button'), lab = btn.textContent; btn.textContent = 'Loading…'; btn.disabled = true;
