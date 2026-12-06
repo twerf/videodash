@@ -354,6 +354,8 @@ textarea{min-height:96px;resize:vertical}
 .mnbig{border:1px solid var(--line);border-radius:12px;background:var(--s1);padding:18px 20px;margin-bottom:12px}.mnbig .l{font-size:13px;color:var(--tx2)}.mnbig .v{font-size:40px;font-weight:600;letter-spacing:-.02em;margin:2px 0}.mnbig .dim{font-size:13px}
 .kpi .n{font-size:11.5px;color:var(--tx3);margin-top:2px}
 .td{grid-template-columns:auto 1fr;align-items:start;cursor:pointer}.td .ck{width:18px;height:18px;border:1.5px solid var(--line2);border-radius:5px;margin-top:2px;display:grid;place-items:center}.td.done .ck{background:var(--tx);border-color:var(--tx)}.td.done .ck::after{content:"";width:9px;height:5px;border:2px solid var(--bg);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}.td.done .t{text-decoration:line-through;color:var(--tx3)}
+.alpick{position:relative;display:block}.alpick.big{grid-column:1/-1}.alpick img{width:100%;display:block;border-radius:inherit}.alpick.on img{outline:3px solid #f5a524;outline-offset:-3px}
+.alsel{position:absolute;right:6px;bottom:6px;font-size:11px;padding:4px 8px;border-radius:6px;border:1px solid rgba(255,255,255,.25);background:rgba(10,10,12,.75);color:#ddd;cursor:pointer}.alsel.on{background:#f5a524;color:#111;border-color:#f5a524;font-weight:600}
 </style>
 </head>
 <body>
@@ -1469,25 +1471,29 @@ function renderLine() {
   $('#alX').innerHTML = rows.map((x) => `<div class="al" data-al="${esc(x.pid)}">
     <h3>${x.pitch ? '<span class="tag" style="margin-right:6px">New idea</span>' : ''}${esc(x.title)}</h3><div class="dim" style="font-size:12px">${x.pitch ? 'Idea only: no photos yet, nothing on Etsy' : x.live ? 'Live on Etsy' : 'Not on Etsy yet (goes live when you approve)'} · round ${x.round}${x.note ? ' · your note: ' + esc(x.note) : ''}${x.todo ? ' · <b>' + esc(x.todo) + '</b>' : ''}${x.etsy_note ? ' · ' + esc(x.etsy_note) : ''}${x.error ? ' · error: ' + esc(x.error) : ''}</div>
     ${x.status === 'queued' || x.status === 'making' ? '<div class="dim" style="margin-top:8px;font-size:13px">Making new listing photos. It comes back here for you to check.</div>' : `<div class="alcols">
-      <div class="alcol"><div class="l">Printify (what ships)</div><div class="alimgs">${(x.printify || []).slice(0, 3).map((p, i) => `<img class="${i === 0 ? 'big' : ''}" data-ghimg="${esc(p)}" alt="">`).join('')}</div></div>
-      ${x.pitch ? '' : `<div class="alcol"><div class="l">AI listing photos</div><div class="alimgs">${(x.ai || []).map((p, i) => `<img class="${i === 0 ? 'big' : ''}" data-ghimg="${esc(p)}" alt="">`).join('') || '<div class="dim">No photo passed the checker. Tap Fix to remake.</div>'}</div>
+      <div class="alcol"><div class="l">Printify (what ships)</div><div class="alimgs">${(x.printify || []).slice(0, 3).map((p, i) => `<span class="alpick ${i === 0 ? 'big' : ''}"><img data-ghimg="${esc(p)}" alt="">${x.status === 'review' ? `<button class="alsel" data-pick="p${i}">Fix this</button>` : ''}</span>`).join('')}</div></div>
+      ${x.pitch ? '' : `<div class="alcol"><div class="l">AI listing photos</div><div class="alimgs">${(x.ai || []).map((p, i) => `<span class="alpick ${i === 0 ? 'big' : ''}"><img data-ghimg="${esc(p)}" alt="">${x.status === 'review' ? `<button class="alsel" data-pick="a${i}">Fix this</button>` : ''}</span>`).join('') || '<div class="dim">No photo passed the checker. Tap Fix to remake.</div>'}</div>
         ${(x.checks || []).length ? `<div class="alchk">Checker: ${x.checks.map((c) => esc(c.split(':')[0])).join(' · ')}</div>` : ''}</div>`}</div>`}
-    ${x.status === 'review' && x.pitch ? `<input class="alnote" placeholder="Note (optional), e.g. change the wording">
-    <div class="alact"><button class="btn ok" data-alact="approve">Good · Make photos</button><button class="btn sc" data-alact="scrap">Scrap idea</button></div>` : x.status === 'review' ? `<input class="alnote" placeholder="What should change? e.g. bigger graphic, different font, new photos, white shirt">
+    ${x.status === 'review' && x.pitch ? `<input class="alnote" placeholder="What should change? e.g. looks too printed on, bigger text, new wording">
+    <div class="alact"><button class="btn ok" data-alact="approve">Good · Make photos</button><button class="btn fx" data-alact="redo">Fix idea</button><button class="btn sc" data-alact="scrap">Scrap idea</button></div>` : x.status === 'review' ? `<input class="alnote" placeholder="What should change? e.g. bigger graphic, different font, new photos, white shirt">
     <div class="alact"><button class="btn ok" data-alact="approve">Approve</button><button class="btn fx" data-alact="fix">Fix</button><button class="btn sc" data-alact="scrap">Scrap idea</button></div>` : ''}
   </div>`).join('') || `<div class="tr dim">Nothing here.</div>`;
   $$('#alX img[data-ghimg]').forEach(async (im) => { im.src = await ghImg(im.dataset.ghimg); });
 }
 $('#alFilter').onclick = (e) => { const b = e.target.closest('[data-alf]'); if (!b) return; alF = b.dataset.alf; renderLine(); };
 $('#alX').onclick = async (e) => {
+  const pk = e.target.closest('[data-pick]'); if (pk) { pk.classList.toggle('on'); pk.textContent = pk.classList.contains('on') ? 'Fixing' : 'Fix this'; pk.closest('.alpick').classList.toggle('on'); return; }
   const im = e.target.closest('img[data-ghimg]'); if (im) { const z = document.createElement('div'); z.className = 'alzoom'; z.innerHTML = `<img src="${im.src}">`; z.onclick = () => z.remove(); document.body.appendChild(z); return; }
   const b = e.target.closest('[data-alact]'); if (!b) return; const card = b.closest('[data-al]'); const pid = card.dataset.al, act = b.dataset.alact;
   if (act === 'scrap' && !confirm('Scrap this product? It gets deleted from Printify.')) return;
   const note = card.querySelector('.alnote')?.value.trim() || '';
+  if (act === 'redo' && !note) { alert('Type what should change first.'); return; }
   card.querySelectorAll('button').forEach((x) => (x.disabled = true));
-  try { await sendOrder({ type: 'assembly', pid, act, text: note });
-    const x = AL.items[pid]; x.status = act === 'approve' ? (x.pitch ? 'queued' : 'approved') : act === 'scrap' ? 'scrapped' : 'queued'; { const P = alPend(); P[pid] = { status: x.status, t: Date.now() }; localStorage.alPend = JSON.stringify(P); } if (act === 'fix') { x.round++; x.note = note; } renderLine();
-    toast(act === 'approve' ? (AL.items[pid].pitch ? 'Making photos. It comes back here when done.' : 'Approved') : act === 'fix' ? 'Sent back to be fixed. It comes back here when redone.' : 'Scrapped'); }
+  const photos = [...card.querySelectorAll('[data-pick].on')].map((b) => b.dataset.pick);
+  if (act === 'approve' && photos.length && !confirm('You marked photos to fix. Approve anyway?')) { card.querySelectorAll('button').forEach((x) => (x.disabled = false)); return; }
+  try { await sendOrder({ type: 'assembly', pid, act, text: note, photos });
+    const x = AL.items[pid]; x.status = act === 'approve' ? (x.pitch ? 'queued' : 'approved') : act === 'scrap' ? 'scrapped' : 'queued'; { const P = alPend(); P[pid] = { status: x.status, t: Date.now() }; localStorage.alPend = JSON.stringify(P); } if (act === 'fix' || act === 'redo') { x.round++; x.note = note; } renderLine();
+    toast(act === 'approve' ? (AL.items[pid].pitch ? 'Making photos. It comes back here when done.' : 'Approved') : act === 'fix' ? 'Sent back to be fixed. It comes back here when redone.' : act === 'redo' ? 'Fixing the design. The new version comes back here before any photos get made.' : 'Scrapped'); }
   catch (err) { card.querySelectorAll('button').forEach((x) => (x.disabled = false)); toast('Failed: ' + err.message); } };
 setInterval(() => TOKEN && view === 'line' && document.visibilityState === 'visible' && loadLine(), 30000);
 
