@@ -1480,6 +1480,25 @@ function renderLine() {
   </div>`).join('') || `<div class="tr dim">Nothing here.</div>`;
   $$('#alX img[data-ghimg]').forEach(async (im) => { im.src = await ghImg(im.dataset.ghimg); });
 }
+{ // keep what he's typing (and ticked photos) when the Line re-renders every 30 s
+  const _rl = renderLine;
+  renderLine = function () {
+    const keep = {}; let foc = null;
+    document.querySelectorAll('#alX [data-al]').forEach((c) => {
+      const n = c.querySelector('.alnote'); const picks = [...c.querySelectorAll('[data-pick].on')].map((b) => b.dataset.pick);
+      if ((n && n.value) || picks.length) keep[c.dataset.al] = { v: n ? n.value : '', picks };
+      if (n && document.activeElement === n) foc = { pid: c.dataset.al, s: n.selectionStart, e: n.selectionEnd };
+    });
+    const y = window.scrollY; _rl();
+    for (const [pid, k] of Object.entries(keep)) {
+      const c = document.querySelector(`#alX [data-al="${pid}"]`); if (!c) continue;
+      const n = c.querySelector('.alnote'); if (n) n.value = k.v;
+      k.picks.forEach((pk) => { const b = c.querySelector(`[data-pick="${pk}"]`); if (b) { b.classList.add('on'); b.textContent = 'Fixing'; b.closest('.alpick')?.classList.add('on'); } });
+    }
+    if (foc) { const n = document.querySelector(`#alX [data-al="${foc.pid}"] .alnote`); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(foc.s, foc.e); } catch {} } }
+    window.scrollTo(0, y);
+  };
+}
 $('#alFilter').onclick = (e) => { const b = e.target.closest('[data-alf]'); if (!b) return; alF = b.dataset.alf; renderLine(); };
 $('#alX').onclick = async (e) => {
   const pk = e.target.closest('[data-pick]'); if (pk) { pk.classList.toggle('on'); pk.textContent = pk.classList.contains('on') ? 'Fixing' : 'Fix this'; pk.closest('.alpick').classList.toggle('on'); return; }
@@ -1495,7 +1514,7 @@ $('#alX').onclick = async (e) => {
     const x = AL.items[pid]; x.status = act === 'approve' ? (x.pitch ? 'queued' : 'approved') : act === 'scrap' ? 'scrapped' : 'queued'; { const P = alPend(); P[pid] = { status: x.status, t: Date.now() }; localStorage.alPend = JSON.stringify(P); } if (act === 'fix' || act === 'redo') { x.round++; x.note = note; } renderLine();
     toast(act === 'approve' ? (AL.items[pid].pitch ? 'Making photos. It comes back here when done.' : 'Approved') : act === 'fix' ? 'Sent back to be fixed. It comes back here when redone.' : act === 'redo' ? 'Fixing the design. The new version comes back here before any photos get made.' : 'Scrapped'); }
   catch (err) { card.querySelectorAll('button').forEach((x) => (x.disabled = false)); toast('Failed: ' + err.message); } };
-setInterval(() => TOKEN && view === 'line' && document.visibilityState === 'visible' && loadLine(), 30000);
+setInterval(() => TOKEN && view === 'line' && document.visibilityState === 'visible' && !document.activeElement?.matches?.('.alnote') && loadLine(), 30000);
 
 // ---------- to-do ----------
 let TD = null;
