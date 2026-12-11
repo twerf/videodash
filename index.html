@@ -572,12 +572,15 @@ async function mutate(name, dflt, fn, msg) {
 }
 const fileB64 = (f) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(f); });
 let runPoll = null;
+let TH = {}; // covers live in thumbs.json (keeps queue.json small); old items may still carry q.thumb inline
+const thOf = (q) => q.thumb || TH[q.id] || '';
 async function api(url, opt = {}) {
   const u = new URL(url, location.href), p = u.pathname.replace(/^.*\/api\//, '/api/');
   if (p === '/api/state') {
-    const [accounts, stats, history, queue] = await Promise.all([
+    const [accounts, stats, history, queue, th] = await Promise.all([
       getJson('accounts.json', []), gh(`/contents/stats.json?ref=main&t=${Date.now()}`, {}, true).then(JSON.parse).catch(() => ({ at: null, accounts: {}, videos: [] })),
-      gh(`/contents/history.json?ref=main&t=${Date.now()}`, {}, true).then(JSON.parse).catch(() => []), getJson('queue.json', [])]);
+      gh(`/contents/history.json?ref=main&t=${Date.now()}`, {}, true).then(JSON.parse).catch(() => []), getJson('queue.json', []), getJson('thumbs.json', {}).catch(() => ({}))]);
+    TH = th || {};
     return { accounts, stats, history, queue, refreshing: !!runPoll, errors: Object.fromEntries(Object.entries(stats.errors || {}).filter(([k]) => !k.includes(':'))) };
   }
   if (p === '/api/queue' && opt.method === 'POST') {
@@ -854,7 +857,7 @@ function renderQueue() {
     if (!items.length) return '';
     return `<div class="qgroup"><div class="sech"><h2>${label}</h2><span class="dim num">${items.length}</span></div><div class="tbl">` + items.map((q) => {
       const done = Object.keys(q.postedTo || {}).length, tot = (q.accounts || []).length;
-      return `<div class="tr qrow" data-id="${q.id}"><div class="cov">${q.thumb ? `<img src="${q.thumb}" alt="">` : ''}<span class="dot ${q.status}"></span></div>
+      return `<div class="tr qrow" data-id="${q.id}"><div class="cov">${thOf(q) ? `<img src="${thOf(q)}" alt="">` : ''}<span class="dot ${q.status}"></span></div>
         <div style="min-width:0"><div class="qt">${esc(capOf(q) || (q.description || '').split('\n')[0]) || `<span class="dim">${q.autofill === 'pending' ? 'New video' : 'Untitled'}</span>`}</div>
         <div class="qm">${q.autofill === 'pending' ? '<span class="pending">Writing caption… · </span>' : ''}${(q.autofill || '').startsWith('failed') ? '<span class="down">Caption failed · </span>' : ''}${isSl(q) ? `${q.slides.length} slides${q.sound ? ' · ♪ ' + esc(q.sound) : ''}` : `${(q.accounts || []).map((id) => '@' + esc(acct(id).handle)).join(', ') || 'no accounts picked'}${tot && st !== 'posted' && done ? ` · ${done}/${tot} posted` : ''}${q.file ? '' : ' · no video'}`}</div></div>
         <span class="qwhen">${q.when ? whenFmt(q.when) : ''}</span><span class="chev">›</span></div>`;
@@ -873,7 +876,7 @@ function openItem(id) {
   const desc = descOf(q);
   $('#qSheetIn').innerHTML = `
     <div class="sheeth"><span class="dot ${q.status}"></span><h3>${esc(capOf(q) || (q.description || '').split('\n')[0]) || 'Untitled'}</h3><button class="ibtn" data-close="qSheet">&times;</button></div>
-    ${q.file ? `<div id="vbox">${q.thumb ? `<div class="vload hasimg" data-act="load"><img src="${q.thumb}" alt=""><div class="play">Tap to play · ${(q.file.size / 1e6).toFixed(1)} MB</div></div>` : `<div class="vload" data-act="load"><span>Tap to load video</span><span class="dim" style="font-size:12px">${(q.file.size / 1e6).toFixed(1)} MB</span></div>`}</div>` : '<div class="dim" style="font-size:13px">No video attached</div>'}
+    ${q.file ? `<div id="vbox">${thOf(q) ? `<div class="vload hasimg" data-act="load"><img src="${thOf(q)}" alt=""><div class="play">Tap to play · ${(q.file.size / 1e6).toFixed(1)} MB</div></div>` : `<div class="vload" data-act="load"><span>Tap to load video</span><span class="dim" style="font-size:12px">${(q.file.size / 1e6).toFixed(1)} MB</span></div>`}</div>` : '<div class="dim" style="font-size:13px">No video attached</div>'}
     ${q.autofill === 'pending' ? '<div class="note" style="margin-top:12px">Writing the caption and hashtags… this updates by itself in a few minutes.</div>' : ''}
     ${(q.autofill || '').startsWith('failed') ? `<div class="err">Auto caption failed: ${esc(q.autofill.slice(8))}</div>` : ''}
     <div class="field"><div class="fl">Caption <span class="dim">(on-screen text)</span><span class="sp"></span><button class="copyb" data-copy="cap">Copy</button></div><div class="box">${esc(capOf(q)) || '<span class="dim">empty</span>'}</div></div>
@@ -1629,7 +1632,7 @@ if (TOKEN) load(); else logout();
 setInterval(() => TOKEN && !runPoll && document.visibilityState === 'visible' && load(), 5 * 60000);
 setInterval(async () => {
   if (!TOKEN || !S || document.visibilityState !== 'visible' || !S.queue.some((q) => q.autofill === 'pending')) return;
-  try { const q = await getJson('queue.json', []); const was = JSON.stringify(S.queue); S.queue = q; if (JSON.stringify(q) !== was) { renderQueue(); if (openId) openItem(openId); } } catch {}
+  try { const q = await getJson('queue.json', []); const was = JSON.stringify(S.queue); S.queue = q; if (JSON.stringify(q) !== was) { if (q.some((x) => x.thumbExt && !TH[x.id])) TH = await getJson('thumbs.json', {}).catch(() => TH); renderQueue(); if (openId) openItem(openId); } } catch {}
 }, 20000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S && Date.now() - (load.t || 0) > 60000) { load.t = Date.now(); load(); } });
 </script>
