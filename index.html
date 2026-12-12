@@ -524,9 +524,12 @@ textarea{min-height:96px;resize:vertical}
 <div class="gate" id="gate"><div class="box2">
   <div class="brand" style="font-size:18px">VideoDash</div>
   <p class="mut" style="margin:6px 0 16px">Paste your access key. It stays on this device.</p>
-  <input type="password" id="gateTok" placeholder="github_pat_..." autocomplete="off">
+  <form id="gateForm" action="#" method="post" autocomplete="on">
+  <input type="text" name="username" value="videodash" autocomplete="username" readonly style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0" tabindex="-1" aria-hidden="true">
+  <input type="password" name="password" id="gateTok" placeholder="github_pat_..." autocomplete="current-password">
   <div class="err" id="gateMsg"></div>
-  <button class="btn pri" id="gateGo" style="width:100%;margin-top:12px">Unlock</button>
+  <button type="submit" class="btn pri" id="gateGo" style="width:100%;margin-top:12px">Unlock</button>
+  </form>
 </div></div>
 <div class="toast" id="toast"></div>
 
@@ -1617,8 +1620,9 @@ async function tryLogin(tok) {
   try { await gh(''); localStorage.setItem('vd_token', TOKEN); $('#gate').classList.remove('on'); load(); }
   catch (e) { TOKEN = ''; $('#gateMsg').textContent = e.message === 'bad key' ? "That key doesn't work." : "Couldn't reach your data: " + e.message; }
 }
-$('#gateGo').onclick = () => tryLogin($('#gateTok').value);
-$('#gateTok').onkeydown = (e) => e.key === 'Enter' && tryLogin($('#gateTok').value);
+$('#gateForm').onsubmit = (e) => { e.preventDefault(); tryLogin($('#gateTok').value); };
+// ask the browser to keep storage so iOS doesn't wipe the saved key
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
 addEventListener('resize', () => S && view === 'stats' && drawChart());
 if (location.hash === '#queue') setView('queue');
 if (location.hash === '#station') setView('station');
