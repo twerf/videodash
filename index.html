@@ -392,6 +392,14 @@ textarea{min-height:96px;resize:vertical}
     <div class="kpis" id="kpis"></div>
     <div id="errs"></div>
 
+    <div class="sec">
+      <div class="chart">
+        <div class="charth"><span class="mut" style="font-size:13px">Total views</span><span class="num" id="chartNow" style="font-size:13px"></span>
+          <div class="seg" id="range"><button data-r="1">24h</button><button data-r="7" class="on">7d</button><button data-r="30">30d</button><button data-r="0">All</button></div></div>
+        <canvas id="chart" height="150"></canvas>
+      </div>
+    </div>
+
     <div class="sec hidden" id="boSec">
       <div class="sech"><h2>Breakouts</h2><span class="dim" style="font-size:12px" id="boSub"></span></div>
       <div id="boX"></div>
@@ -405,13 +413,6 @@ textarea{min-height:96px;resize:vertical}
       </div>
     </div>
 
-    <div class="sec">
-      <div class="chart">
-        <div class="charth"><span class="mut" style="font-size:13px">Total views</span><span class="num" id="chartNow" style="font-size:13px"></span>
-          <div class="seg" id="range"><button data-r="1">24h</button><button data-r="7" class="on">7d</button><button data-r="30">30d</button><button data-r="0">All</button></div></div>
-        <canvas id="chart" height="150"></canvas>
-      </div>
-    </div>
 
     <div class="sec" id="accSec">
       <div class="sech"><h2>Accounts</h2></div>
@@ -699,7 +700,7 @@ const pct = (x) => x == null ? '–' : (x >= 10 ? x.toFixed(0) : x.toFixed(1)) +
 const median = (a) => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
 // comparable "performance" number: views at 24h, or total views for posts that are past 24h but missed the 24h snapshot
 const perf = (v) => at(v, 24) ?? (ageH(v) >= 24 ? v.views : null);
-const GENERIC = new Set(['core', 'fyp', 'foryou', 'foryoupage', 'fy', 'fypシ', 'moviecore', 'funny', 'comedy', 'compilation', 'viral', 'trending', 'xyzbca', 'blowthisup', 'tiktokshop', 'tiktokmademebuyit', 'shorts', 'meme', 'memes', 'movie', 'movies', 'gameshow', 'familyfeudfunny', 'feudco']);
+const GENERIC = new Set(['core', 'fyp', 'foryou', 'foryoupage', 'fy', 'fypシ', 'moviecore', 'funny', 'comedy', 'compilation', 'viral', 'trending', 'xyzbca', 'blowthisup', 'tiktokshop', 'tiktokmademebuyit', 'shorts', 'meme', 'memes', 'movie', 'movies', 'gameshow', 'familyfeudfunny', 'feudco', 'consumerpsychology', 'psychology', 'discoveryourgift']);
 const topicOf = (v) => { const tags = (String(v.title) + ' ' + (v.description || '')).toLowerCase().match(/#[\w\u00c0-\uffff]+/g) || []; const t = tags.map((x) => x.slice(1)).find((x) => !GENERIC.has(x)); return t || null; };
 let BASE = {};
 function computeBase() {
@@ -896,27 +897,36 @@ $('#boX').onclick = (e) => { if (e.target.closest('a')) return; const c = e.targ
 
 function renderInsights(vids) {
   const mature = vids.filter((v) => relPerf(v) != null);
-  // topics
+  // topics: judged ONLY on real 24h numbers (late breakouts don't count here, they have their own section),
+  // and only ranked once a topic has 3+ posts so one lucky post can't top the list
+  const r24 = (v) => { const b = BASE[v.account]?.d1, x = at(v, 24); return b && x != null ? x / b : null; };
   const groups = {};
-  for (const v of mature) { const t = topicOf(v) || 'no hashtag'; (groups[t] = groups[t] || []).push(v); }
+  for (const v of vids) { if (r24(v) == null) continue; const t = topicOf(v); if (t) (groups[t] = groups[t] || []).push(v); }
+  const multi = ids().length > 1;
   const rows = Object.entries(groups).map(([t, vs]) => {
-    const tt = vs.filter((v) => v.platform !== 'youtube' && v.views);
-    return { t, n: vs.length, rel: median(vs.map(relPerf)), d1: median(vs.map(perf)),
+    const tt = vs.filter((v) => v.platform !== 'youtube' && v.views), rs = vs.map(r24), hits = rs.filter((x) => x >= 1).length;
+    const accs = [...new Set(vs.map((v) => v.account))];
+    return { t, n: vs.length, rel: median(rs), hits, accs,
       share: tt.length ? tt.reduce((s, v) => s + (v.shares || 0), 0) / tt.reduce((s, v) => s + v.views, 0) * 100 : null };
-  }).sort((a, b) => b.rel - a.rel || b.n - a.n);
-  $('#topicTbl').innerHTML = `<div class="tr topic th"><div>Topic</div><div class="r">Posts</div><div class="r" title="median views at 24h">24h views</div><div class="r" title="compared to that account's typical post">vs typical</div><div class="r">Share</div></div>` +
-    (rows.slice(0, 8).map((r) => `<div class="tr topic"><div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">#${esc(r.t)}</div><div class="r num">${r.n}</div><div class="r num">${fmt(r.d1)}</div>
-      <div class="r num ratio ${r.rel >= 1.3 ? 'up' : r.rel <= 0.7 ? 'down' : ''}">${r.rel.toFixed(1)}×</div><div class="r num">${pct(r.share)}</div></div>`).join('') ||
-    '<div class="empty">Shows up once posts are a day old</div>');
+  });
+  const ranked = rows.filter((r) => r.n >= 3).sort((a, b) => b.rel - a.rel || b.n - a.n);
+  const early = rows.filter((r) => r.n < 3 && r.rel >= 1.5).sort((a, b) => b.rel - a.rel).slice(0, 6);
+  const verdict = (r) => r.rel >= 1.5 && r.hits / r.n >= 0.5 ? ['up', 'Post more'] : r.rel <= 0.7 ? ['down', 'Skip'] : ['dim', 'Mixed'];
+  $('#topicTbl').innerHTML = `<div class="tr topic th"><div>Topic</div><div class="r">Posts</div><div class="r" title="posts that beat that account's typical post at 24h">Beat typical</div><div class="r" title="median views at 24h vs that account's typical post">vs typical</div><div class="r">Share</div></div>` +
+    (ranked.slice(0, 8).map((r) => { const vd = verdict(r); return `<div class="tr topic"><div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">#${esc(r.t)} <span class="flag ${vd[0] === 'up' ? 'br' : vd[0] === 'down' ? 'fl' : ''}" style="margin-left:4px">${vd[1]}</span>${multi ? `<div class="dim" style="font-size:11.5px">${r.accs.map((a) => '@' + esc(acct(a).handle)).join(', ')}</div>` : ''}</div><div class="r num">${r.n}</div><div class="r num">${r.hits}/${r.n}</div>
+      <div class="r num ratio ${vd[0]}">${r.rel.toFixed(1)}×</div><div class="r num">${pct(r.share)}</div></div>`; }).join('') ||
+    '<div class="empty">Needs 3+ posts per topic that are a day old</div>') +
+    (early.length ? `<div class="note" style="padding:10px 14px">Too early to call (1-2 posts, looked good at 24h): ${early.map((r) => `#${esc(r.t)} <span class="num">${r.rel.toFixed(1)}×</span>`).join(' · ')}</div>` : '');
   // posting time (3h buckets, local time), normalized per account
   const B = Array.from({ length: 8 }, () => []);
-  for (const v of mature) B[Math.floor(new Date(v.posted).getHours() / 3)].push(relPerf(v));
+  const m24 = vids.filter((v) => r24(v) != null);
+  for (const v of m24) B[Math.floor(new Date(v.posted).getHours() / 3)].push(r24(v));
   const vals = B.map((b) => b.length ? median(b) : null), mx = Math.max(...vals.filter((x) => x != null), 1);
   const ok = vals.map((x, i) => x != null && B[i].length >= 2 ? x : -1), bi = ok.indexOf(Math.max(...ok));
   const lbl = ['12a', '3a', '6a', '9a', '12p', '3p', '6p', '9p'], rng = ['12–3 AM', '3–6 AM', '6–9 AM', '9 AM–12 PM', '12–3 PM', '3–6 PM', '6–9 PM', '9 PM–12 AM'];
   $('#timeBox').innerHTML = `<div class="charth"><span class="mut" style="font-size:13px">Best time to post</span><span class="num" style="font-size:13px;margin-left:auto">${ok[bi] > 0 ? rng[bi] : ''}</span></div>
     <div class="bars">${vals.map((x, i) => `<div class="bar ${i === bi && ok[bi] > 0 ? 'best' : ''}" title="${B[i].length} posts" style="${B[i].length < 2 ? 'opacity:.45' : ''}"><b>${x == null ? '' : x.toFixed(1) + '×'}</b><i style="height:${x == null ? 0 : Math.max(3, x / mx * 70)}px"></i><span>${lbl[i]}</span></div>`).join('')}</div>
-    <div class="note">${mature.length} posts so far, vs each account's typical post, your local time. Faded bars have only 1 post so they don't count yet.</div>`;
+    <div class="note">${m24.length} posts, views at 24h vs each account's typical post, your local time. Faded bars have only 1 post so they don't count yet.</div>`;
 }
 
 function drawChart() {
