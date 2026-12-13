@@ -258,6 +258,24 @@ textarea{min-height:96px;resize:vertical}
 .bnav button{flex:1;border:0;background:none;color:var(--tx3);padding:10px 0 8px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;cursor:pointer}
 .bnav button svg{width:20px;height:20px}
 .bnav button.on{color:var(--tx)}
+.bo{border:1px solid var(--line);border-radius:10px;background:var(--s1);padding:12px 14px;margin-top:8px;cursor:pointer}
+.bo .bh{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center}
+.bo .bh img,.bo .bh .thumbph{width:44px;height:58px;border-radius:6px;object-fit:cover}
+.bo .bt{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bo .bv{text-align:right}.bo .bv .num{font-size:18px;font-weight:600}
+.bst{font-size:11px;font-weight:600;border-radius:5px;padding:1px 6px;border:1px solid var(--line2);color:var(--tx2);margin-right:6px}
+.bst.new,.bst.up{color:var(--up);border-color:color-mix(in srgb,var(--up) 45%,transparent)}
+.bst.slow{color:#e3b341;border-color:color-mix(in srgb,#e3b341 45%,transparent)}
+.bspark{display:flex;align-items:flex-end;gap:2px;height:34px;margin:10px 0 2px}
+.bspark i{flex:1;background:var(--line2);border-radius:2px 2px 0 0;min-height:2px}
+.bspark i.on{background:var(--up)}
+.bgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 12px;margin-top:10px}
+.bgrid .l{font-size:11px;color:var(--tx3)}.bgrid .v{font-size:14px;font-weight:500}
+.bo .bmore{display:none}.bo.open .bmore{display:block}
+.bowatch{display:flex;gap:10px;align-items:center;padding:8px 2px;border-top:1px solid var(--line);font-size:13px}
+.bowatch .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:640px){.bgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 .ctform{display:flex;flex-direction:column;gap:10px}
 .ctform textarea{min-height:84px}
 .case{border:1px solid var(--line);border-radius:10px;margin-top:10px;background:var(--s1);overflow:hidden}
@@ -373,6 +391,11 @@ textarea{min-height:96px;resize:vertical}
     <div class="chips" id="acctChips"></div>
     <div class="kpis" id="kpis"></div>
     <div id="errs"></div>
+
+    <div class="sec hidden" id="boSec">
+      <div class="sech"><h2>Breakouts</h2><span class="dim" style="font-size:12px" id="boSub"></span></div>
+      <div id="boX"></div>
+    </div>
 
     <div class="sec" id="insSec">
       <div class="sech"><h2>What's working</h2></div>
@@ -777,6 +800,7 @@ function renderStats() {
         </div></div>`;
     }).join('') || '<div class="empty">No posts yet</div>') +
     (list.length > SHOWN ? `<button class="more" id="moreBtn">Show ${Math.min(15, list.length - SHOWN)} more · ${list.length} total</button>` : '');
+  renderBreakouts(vids);
   renderInsights(vids);
   drawChart();
 }
@@ -788,6 +812,87 @@ $('#postTbl').onclick = (e) => {
 };
 $('#sort').onclick = (e) => { const b = e.target.closest('[data-s]'); if (!b) return; SORT = b.dataset.s; $$('#sort button').forEach((x) => x.classList.toggle('on', x === b)); renderStats(); };
 $('#range').onclick = (e) => { const b = e.target.closest('[data-r]'); if (!b) return; RANGE = +b.dataset.r; $$('#range button').forEach((x) => x.classList.toggle('on', x === b)); drawChart(); };
+
+
+// ---------- breakouts: old posts that suddenly start pulling views ----------
+// For every post at least 3 days old, compare the views it gained in a 24h window with its normal daily pace
+// over the week before (ignoring its first 2 days). >=4x its normal pace and +1,000 in a day = breakout.
+function vAt(id, t) { let best = null; for (const s of S.history) { if (s.t > t) break; if (s.vid[id] != null) best = s; } return best ? [best.t, best.vid[id]] : null; }
+function vAfter(id, t) { for (const s of S.history) if (s.t >= t && s.vid[id] != null) return [s.t, s.vid[id]]; return null; }
+function boScore(v, t) {
+  const a = vAt(v.id, t), b = vAt(v.id, t - 24 * H); if (!a || !b || a[0] === b[0] || !v.posted) return null;
+  if (b[0] - v.posted < 3 * 24 * H) return null;
+  const gain = a[1] - b[1], perDay = gain / ((a[0] - b[0]) / H) * 24;
+  let c = vAt(v.id, b[0] - 7 * 24 * H); const start = v.posted + 2 * 24 * H;
+  if (!c || c[0] < start) c = vAfter(v.id, start);
+  if (!c || c[0] >= b[0]) return null;
+  const days = (b[0] - c[0]) / (24 * H); if (days < 1.5) return null;
+  const base = Math.max((b[1] - c[1]) / days, 30);
+  return { gain, perDay, base, mult: perDay / base, views: a[1], t: a[0] };
+}
+function findBreakouts(vids) {
+  const hs = S.history; if (hs.length < 3) return { hot: [], watch: [] };
+  const now = hs[hs.length - 1].t, from = now - 14 * 24 * H, hot = [], watch = [];
+  for (const v of vids) {
+    if (!v.posted || now - v.posted < 3 * 24 * H) continue;
+    let first = null, peak = null;
+    for (const sn of hs) {
+      if (sn.t < from || sn.vid[v.id] == null) continue;
+      const sc = boScore(v, sn.t); if (!sc) continue;
+      if (!first && sc.gain >= 1000 && sc.mult >= 4) first = sc;
+      if (first && (!peak || sc.gain > peak.gain)) peak = sc;
+    }
+    const cur = boScore(v, now), prev = boScore(v, now - 24 * H);
+    if (first) {
+      const wake = vAt(v.id, first.t - 24 * H), quiet = wake ? Math.round((wake[0] - v.posted) / (24 * H)) : null;
+      const pace = cur ? cur.perDay / first.base : 0, trend = cur && prev && prev.gain > 0 ? cur.gain / prev.gain : null;
+      const status = now - first.t < 48 * H ? ['new', 'New breakout'] : pace >= 4 && trend != null && trend >= 0.9 ? ['up', 'Still climbing'] : pace >= 4 ? ['slow', 'Slowing down'] : ['', 'Cooled off'];
+      const daily = []; for (let d = 13; d >= 0; d--) { const x = vAt(v.id, now - d * 24 * H), y = vAt(v.id, now - (d + 1) * 24 * H); daily.push(x && y && x[0] !== y[0] ? Math.max(0, x[1] - y[1]) : 0); }
+      hot.push({ v, first, peak, cur, prev, wake, quiet, pace, trend, status, daily, since: (v.views || 0) - (wake ? wake[1] : first.views - first.gain) });
+    } else if (cur && cur.gain >= 300 && cur.mult >= 2.5) watch.push({ v, cur });
+  }
+  const order = { new: 0, up: 1, slow: 2, '': 3 };
+  hot.sort((a, b) => order[a.status[0]] - order[b.status[0]] || (b.cur?.gain || 0) - (a.cur?.gain || 0));
+  watch.sort((a, b) => b.cur.mult - a.cur.mult);
+  return { hot, watch };
+}
+function renderBreakouts(vids) {
+  const { hot, watch } = findBreakouts(vids), multi = ids().length > 1;
+  $('#boSec').classList.toggle('hidden', !hot.length && !watch.length);
+  if (!hot.length && !watch.length) return;
+  $('#boSub').textContent = 'old posts suddenly taking off · last 14 days';
+  const th = (v) => v.thumb ? `<img src="${esc(v.thumb)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'thumbph'}))">` : '<div class="thumbph"></div>';
+  const x = (n) => n >= 10 ? Math.round(n) + '×' : n.toFixed(1) + '×';
+  const cell = (l, v, sub) => `<div><div class="l">${l}</div><div class="v num">${v}${sub ? ` <span class="dim" style="font-size:12px;font-weight:400">${sub}</span>` : ''}</div></div>`;
+  $('#boX').innerHTML = hot.map((b) => {
+    const v = b.v, mx = Math.max(...b.daily, 1), yt = v.platform === 'youtube';
+    const tr = b.trend == null ? '' : b.trend >= 1.1 ? `<span class="up">▲ ${Math.round((b.trend - 1) * 100)}% vs day before</span>` : b.trend <= 0.9 ? `<span class="down">▼ ${Math.round((1 - b.trend) * 100)}% vs day before</span>` : '<span class="dim">flat vs day before</span>';
+    return `<div class="bo" data-bo="${esc(v.id)}">
+      <div class="bh">${th(v)}<div style="min-width:0"><div class="bt">${esc(cleanTitle(v.title)) || 'No caption'}</div>
+        <div class="pmeta"><span class="bst ${b.status[0]}">${b.status[1]}</span>${multi ? '@' + esc(acct(v.account).handle) + ' · ' : ''}posted ${ago(v.posted)} ago</div></div>
+        <div class="bv"><div class="num">${fmt(v.views)}</div><div class="sub up">${b.cur ? sgn(b.cur.gain) + ' 24h' : ''}</div></div></div>
+      <div class="bspark" title="views gained per day, last 14 days">${b.daily.map((d, i) => `<i class="${d >= b.first.base * 4 && d >= 500 ? 'on' : ''}" style="height:${Math.max(4, d / mx * 100)}%" title="${fmt(d)}"></i>`).join('')}</div>
+      <div class="dim" style="font-size:11px;display:flex;justify-content:space-between"><span>14 days ago</span><span>views per day</span><span>today</span></div>
+      <div class="bgrid">
+        ${cell('Woke up', ago(b.first.t) + ' ago', b.quiet != null ? `after ${b.quiet}d quiet` : '')}
+        ${cell('Views back then', fmt(b.wake ? b.wake[1] : b.first.views - b.first.gain))}
+        ${cell('Gained since', '+' + fmt(b.since), b.wake && b.wake[1] ? x((v.views || 0) / b.wake[1]) : '')}
+        ${cell('Normal pace before', fmt(Math.round(b.first.base)) + '/day')}
+        ${cell('Last 24h', b.cur ? '+' + fmt(b.cur.gain) : '–', b.pace ? x(b.pace) + ' normal' : '')}
+        ${cell('Best day', b.peak ? '+' + fmt(b.peak.gain) : '–', b.peak ? ago(b.peak.t) + ' ago' : '')}
+        ${cell('Share rate', yt ? '–' : pct(rate(v, 'shares')), BASE[v.account]?.shares != null && !yt ? 'typ ' + pct(BASE[v.account].shares) : '')}
+        ${cell('Save rate', yt ? '–' : pct(rate(v, 'saves')), BASE[v.account]?.saves != null && !yt ? 'typ ' + pct(BASE[v.account].saves) : '')}
+      </div>
+      <div class="bmore"><div class="bgrid">
+        ${cell('Likes', fmt(v.likes), pct(rate(v, 'likes')))}${cell('Comments', fmt(v.comments), pct(rate(v, 'comments')))}
+        ${cell('Shares', yt ? '–' : fmt(v.shares))}${cell('Saves', yt ? '–' : fmt(v.saves))}
+      </div><div style="font-size:12.5px;margin-top:10px">${tr}</div>
+      <a class="olink" href="${esc(v.url)}" target="_blank" rel="noopener">Open on ${yt ? 'YouTube' : 'TikTok'} ↗</a></div>
+    </div>`;
+  }).join('') + (watch.length ? `<div class="sech" style="margin-top:14px"><h2 style="font-size:13px">Might be starting</h2><span class="dim" style="font-size:12px">picking up, not a breakout yet</span></div>` +
+    watch.slice(0, 5).map((w) => `<div class="bowatch"><span class="t">${esc(cleanTitle(w.v.title)) || 'No caption'}${multi ? ' <span class="dim">@' + esc(acct(w.v.account).handle) + '</span>' : ''}</span><span class="num up">${sgn(w.cur.gain)} 24h</span><span class="num dim">${x(w.cur.mult)} normal</span></div>`).join('') : '');
+}
+$('#boX').onclick = (e) => { if (e.target.closest('a')) return; const c = e.target.closest('.bo'); if (c) c.classList.toggle('open'); };
 
 function renderInsights(vids) {
   const mature = vids.filter((v) => relPerf(v) != null);
