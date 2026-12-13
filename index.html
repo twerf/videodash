@@ -1572,6 +1572,16 @@ const alPend = () => { try { return JSON.parse(localStorage.alPend || '{}'); } c
 async function loadLine() { try { AL = await getJson('assembly.json', { items: {} });
   // keep your clicks on screen until the station has processed them (server item gets a newer timestamp)
   const P = alPend(); for (const [pid, p] of Object.entries(P)) { const x = AL.items[pid]; if (!x || (x.at || 0) * 1000 >= p.t - 5000 || Date.now() - p.t > 30 * 60000) { delete P[pid]; continue; } x.status = p.status; } localStorage.alPend = JSON.stringify(P); } catch (e) { $('#alLine').textContent = 'Could not load: ' + e.message; return; } renderLine(); }
+// digital downloads (offline HTML apps): Etsy draft with its listing images; Approve = draft goes live, Fix = images/text redone
+function alDigital(x) {
+  const rv = x.status === 'review';
+  return `<div class="al" data-al="${esc(x.pid)}">
+    <h3><span class="tag" style="margin-right:6px">Digital app</span>${esc(x.title)}</h3><div class="dim" style="font-size:12px">${x.status === 'approved' ? (x.live ? 'Live on Etsy' : 'Approved') : 'Etsy draft, not live (goes live when you approve)'} · $${Number(x.price || 0).toFixed(2)} · round ${x.round}${x.note ? ' · your note: ' + esc(x.note) : ''}${x.todo ? ' · <b>' + esc(x.todo) + '</b>' : ''}${x.etsy_note ? ' · ' + esc(x.etsy_note) : ''}${x.error ? ' · error: ' + esc(x.error) : ''}</div>
+    ${x.status === 'queued' || x.status === 'making' ? '<div class="dim" style="margin-top:8px;font-size:13px">Redoing the listing images/text from your note. It comes back here for you to check.</div>' : `<div class="alcols"><div class="alcol" style="flex:1 1 100%"><div class="l">Listing images (what buyers see)</div><div class="alimgs">${(x.ai || []).map((p, i) => `<span class="alpick ${i === 0 ? 'big' : ''}"><img data-ghimg="${esc(p)}" alt="">${rv ? `<button class="alsel" data-pick="a${i}">Fix this</button>` : ''}</span>`).join('') || '<div class="dim">No images yet.</div>'}</div></div></div>`}
+    ${rv ? `<input class="alnote" placeholder="What should change? e.g. new headline, other screenshot, price, title">
+    <div class="alact"><button class="btn ok" data-alact="approve">Approve · put on Etsy</button><button class="btn fx" data-alact="fix">Fix</button><button class="btn sc" data-alact="scrap">Scrap</button></div>` : ''}
+  </div>`;
+}
 function renderLine() {
   const it = Object.values(AL?.items || {}); const online = ST && Date.now() - ST.at < 12 * 60000;
   const cnt = (k) => it.filter((x) => (AL_ST[x.status] || x.status) === AL_ST[k]).length;
@@ -1579,7 +1589,7 @@ function renderLine() {
   $('#alLine').textContent = `${cnt('review')} waiting for you · ${cnt('queued')} being made · ${cnt('approved')} approved${AL?.at ? ' · synced ' + ago(AL.at) + (ago(AL.at) === 'now' ? '' : ' ago') : ''}`;
   $('#alFilter').innerHTML = ['review', 'queued', 'approved', 'scrapped'].map((k) => `<button data-alf="${k}" class="${alF === k ? 'on' : ''}">${AL_ST[k]} (${cnt(k)})</button>`).join('');
   const rows = it.filter((x) => (AL_ST[x.status] || x.status) === AL_ST[alF]).sort((a, b) => b.at - a.at);
-  $('#alX').innerHTML = rows.map((x) => `<div class="al" data-al="${esc(x.pid)}">
+  $('#alX').innerHTML = rows.map((x) => x.kind === 'digital' ? alDigital(x) : `<div class="al" data-al="${esc(x.pid)}">
     <h3>${x.pitch ? '<span class="tag" style="margin-right:6px">New idea</span>' : ''}${esc(x.title)}</h3><div class="dim" style="font-size:12px">${x.pitch ? 'Idea only: no photos yet, nothing on Etsy' : x.live ? 'Live on Etsy' : 'Not on Etsy yet (goes live when you approve)'} · round ${x.round}${x.note ? ' · your note: ' + esc(x.note) : ''}${x.todo ? ' · <b>' + esc(x.todo) + '</b>' : ''}${x.etsy_note ? ' · ' + esc(x.etsy_note) : ''}${x.error ? ' · error: ' + esc(x.error) : ''}</div>
     ${x.status === 'queued' || x.status === 'making' ? '<div class="dim" style="margin-top:8px;font-size:13px">Making new listing photos. It comes back here for you to check.</div>' : `<div class="alcols">
       <div class="alcol"><div class="l">Printify (what ships)</div><div class="alimgs">${(x.printify || []).slice(0, 3).map((p, i) => `<span class="alpick ${i === 0 ? 'big' : ''}"><img data-ghimg="${esc(p)}" alt="">${x.status === 'review' ? `<button class="alsel" data-pick="p${i}">Fix this</button>` : ''}</span>`).join('')}</div></div>
@@ -1615,7 +1625,7 @@ $('#alX').onclick = async (e) => {
   const pk = e.target.closest('[data-pick]'); if (pk) { pk.classList.toggle('on'); pk.textContent = pk.classList.contains('on') ? 'Fixing' : 'Fix this'; pk.closest('.alpick').classList.toggle('on'); return; }
   const im = e.target.closest('img[data-ghimg]'); if (im) { const z = document.createElement('div'); z.className = 'alzoom'; z.innerHTML = `<img src="${im.src}">`; z.onclick = () => z.remove(); document.body.appendChild(z); return; }
   const b = e.target.closest('[data-alact]'); if (!b) return; const card = b.closest('[data-al]'); const pid = card.dataset.al, act = b.dataset.alact;
-  if (act === 'scrap' && !confirm('Scrap this product? It gets deleted from Printify.')) return;
+  if (act === 'scrap' && !confirm(AL.items[card.dataset.al]?.kind === 'digital' ? 'Scrap this app listing? The Etsy draft stays a draft.' : 'Scrap this product? It gets deleted from Printify.')) return;
   const note = card.querySelector('.alnote')?.value.trim() || '';
   if (act === 'redo' && !note) { alert('Type what should change first.'); return; }
   card.querySelectorAll('button').forEach((x) => (x.disabled = true));
