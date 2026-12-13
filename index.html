@@ -494,7 +494,7 @@ textarea{min-height:96px;resize:vertical}
   </section>
 
   <section id="v-queue" class="hidden">
-    <div class="qkind" id="qKind"><button data-k="videos">Videos</button><button data-k="slides">Slideshows</button></div>
+    <div class="qkind" id="qKind"><button data-k="videos">Videos</button><button data-k="slides">Slideshows</button><button data-k="etsy">Etsy</button></div>
     <div class="qbar"><div class="chips" id="qChips" style="flex:1;margin-right:0"></div><button class="btn pri" id="newBtn">+ New</button></div>
     <div id="qList"></div>
   </section>
@@ -952,11 +952,12 @@ const parseTags = (s) => [...new Set(String(s || '').split(/[\s,]+/).map((t) => 
 const descOf = (q) => { const d = (q.description || '').trim(), t = parseTags(q.hashtags).join(' '); return t && !d.includes(t.split(' ')[0]) ? [d, t].filter(Boolean).join('\n\n') : d; };
 const capOf = (q) => q.caption || q.title || '';
 const whenFmt = (w) => w ? new Date(w).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
-const isSl = (q) => q.kind === 'slides';
+const isSl = (q) => q.kind === 'slides' || q.kind === 'etsy';
+const kindOf = (q) => q.kind === 'etsy' ? 'etsy' : q.kind === 'slides' ? 'slides' : 'videos';
 function renderQueue() {
   $$('#qKind button').forEach((b) => b.classList.toggle('on', b.dataset.k === QK));
-  $('#newBtn').classList.toggle('hidden', QK === 'slides');
-  const Q = S.queue.filter((q) => (QK === 'slides') === isSl(q));
+  $('#newBtn').classList.toggle('hidden', QK !== 'videos');
+  const Q = S.queue.filter((q) => kindOf(q) === QK);
   const n = (st) => Q.filter((q) => st === 'open' ? q.status !== 'posted' : q.status === st).length;
   $('#qChips').innerHTML = [['open', 'To post'], ['posted', 'Posted']].map(([k, l]) => `<button class="chip ${QF === k ? 'on' : ''}" data-q="${k}">${l} <span class="pl">${n(k)}</span></button>`).join('');
   const groups = QF === 'posted' ? [['posted', 'Posted']] : [['ready', 'Ready to post'], ['draft', 'Drafts']];
@@ -971,7 +972,7 @@ function renderQueue() {
         <span class="qwhen">${q.when ? whenFmt(q.when) : ''}</span><span class="chev">›</span></div>`;
     }).join('') + '</div></div>';
   }).join('');
-  $('#qList').innerHTML = html || `<div class="empty" style="margin-top:20px">${QF === 'posted' ? 'Nothing posted from the queue yet' : QK === 'slides' ? 'No slideshows waiting. New ones show up here automatically.' : 'Queue is empty. Tap + New to add a video.'}</div>`;
+  $('#qList').innerHTML = html || `<div class="empty" style="margin-top:20px">${QF === 'posted' ? 'Nothing posted from the queue yet' : QK === 'slides' ? 'No slideshows waiting. New ones show up here automatically.' : QK === 'etsy' ? 'No Etsy slideshows waiting. New ones show up here automatically.' : 'Queue is empty. Tap + New to add a video.'}</div>`;
 }
 $('#qKind').onclick = (e) => { const b = e.target.closest('[data-k]'); if (b) { QK = b.dataset.k; localStorage.vd_qk = QK; renderQueue(); } };
 $('#qChips').onclick = (e) => { const c = e.target.closest('[data-q]'); if (c) { QF = c.dataset.q; renderQueue(); } };
