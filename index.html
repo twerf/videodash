@@ -508,7 +508,7 @@ textarea{min-height:96px;resize:vertical}
   </section>
 
   <section id="v-queue" class="hidden">
-    <div class="qkind" id="qKind"><button data-k="videos">Videos</button><button data-k="slides">Slideshows</button><button data-k="etsy">Etsy</button></div>
+    <div class="qkind" id="qKind"><button data-k="videos">Videos</button><button data-k="slides">Slideshows</button><button data-k="etsy">Etsy</button><button data-k="other">Other</button></div>
     <div class="qbar"><div class="chips" id="qChips" style="flex:1;margin-right:0"></div><button class="btn pri" id="newBtn">+ New</button></div>
     <div id="qList"></div>
   </section>
@@ -984,7 +984,7 @@ const descOf = (q) => { const d = (q.description || '').trim(), t = parseTags(q.
 const capOf = (q) => q.caption || q.title || '';
 const whenFmt = (w) => w ? new Date(w).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
 const isSl = (q) => q.kind === 'slides' || q.kind === 'etsy';
-const kindOf = (q) => q.kind === 'etsy' ? 'etsy' : q.kind === 'slides' ? 'slides' : 'videos';
+const kindOf = (q) => q.kind === 'etsy' ? 'etsy' : q.kind === 'slides' ? 'slides' : q.kind === 'other' ? 'other' : 'videos';
 function renderQueue() {
   $$('#qKind button').forEach((b) => b.classList.toggle('on', b.dataset.k === QK));
   $('#newBtn').classList.toggle('hidden', QK !== 'videos');
@@ -1003,7 +1003,7 @@ function renderQueue() {
         <span class="qwhen">${q.when ? whenFmt(q.when) : ''}</span><span class="chev">›</span></div>`;
     }).join('') + '</div></div>';
   }).join('');
-  $('#qList').innerHTML = html || `<div class="empty" style="margin-top:20px">${QF === 'posted' ? 'Nothing posted from the queue yet' : QK === 'slides' ? 'No slideshows waiting. New ones show up here automatically.' : QK === 'etsy' ? 'No Etsy slideshows waiting. New ones show up here automatically.' : 'Queue is empty. Tap + New to add a video.'}</div>`;
+  $('#qList').innerHTML = html || `<div class="empty" style="margin-top:20px">${QF === 'posted' ? 'Nothing posted from the queue yet' : QK === 'slides' ? 'No slideshows waiting. New ones show up here automatically.' : QK === 'etsy' ? 'No Etsy slideshows waiting. New ones show up here automatically.' : QK === 'other' ? 'Nothing in Other yet.' : 'Queue is empty. Tap + New to add a video.'}</div>`;
 }
 $('#qKind').onclick = (e) => { const b = e.target.closest('[data-k]'); if (b) { QK = b.dataset.k; localStorage.vd_qk = QK; renderQueue(); } };
 $('#qChips').onclick = (e) => { const c = e.target.closest('[data-q]'); if (c) { QF = c.dataset.q; renderQueue(); } };
