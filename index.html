@@ -387,12 +387,36 @@ textarea{min-height:96px;resize:vertical}
 .idr .ln{font-size:12px;margin-top:4px;display:flex;gap:8px;flex-wrap:wrap}.idr .ln a{color:var(--tx3)}
 .idst{font:inherit;font-size:11.5px;padding:3px 8px;border-radius:5px;border:1px solid var(--line2);background:transparent;color:var(--tx3);cursor:pointer;white-space:nowrap}
 .idst.doing{color:#e2b93b;border-color:#e2b93b55}.idst.done{color:var(--up);border-color:#4cc38a55}.idst.skip{color:var(--tx3);text-decoration:line-through}
+/* livestream */
+.lvgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 290px;gap:12px;align-items:start}
+@media (max-width:1000px){.lvgrid{grid-template-columns:minmax(0,1fr)}.lvprev{order:-1}}
+.lvc{border:1px solid var(--line);border-radius:10px;background:var(--s1);padding:12px 14px;margin-bottom:12px}
+.lvh{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--tx3);font-weight:600;margin-bottom:8px;display:flex;justify-content:space-between;gap:8px}
+.lvrow{display:flex;gap:8px;margin-bottom:8px}.lvrow input{flex:1;min-width:0}
+.lvi{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line)}.lvi:first-child{border-top:0}
+.lvi .g{flex:1;min-width:0}.lvi .u{font-size:12px;color:var(--tx3)}.lvi .x{word-break:break-word}
+.lvi .btn{padding:3px 8px;font-size:12px}
+.lvlist{max-height:320px;overflow:auto}
+.lvtag{font-size:11px;padding:2px 6px;border-radius:5px;border:1px solid var(--line2);color:var(--tx3);white-space:nowrap}
+.lvtag.bad{color:var(--down);border-color:#e5484d55}.lvtag.ok{color:var(--up);border-color:#4cc38a55}
+.lvpills{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.lvpill{font-size:12.5px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--tx2);display:flex;align-items:center;gap:6px}
+.lvdot{width:7px;height:7px;border-radius:50%;background:var(--tx3)}.lvdot.ok{background:var(--up)}.lvdot.bad{background:var(--down)}.lvdot.warn{background:#e2b93b}
+.lvchips span{display:inline-flex;gap:6px;align-items:center;padding:2px 9px;border:1px solid var(--line);border-radius:999px;margin:0 6px 6px 0;font-size:12.5px}
+.lvchips a{color:var(--tx3);cursor:pointer}
+.lvfx{display:flex;gap:6px;flex-wrap:wrap}.lvfx .btn{padding:5px 10px;font-size:12.5px}
+.lvbox{width:262px;height:466px;overflow:hidden;border-radius:10px;border:1px solid var(--line);position:relative;background:#000;margin:0 auto}
+.lvbox iframe{width:1080px;height:1920px;border:0;transform:scale(.2426);transform-origin:0 0;position:absolute}
+.lvstat{display:flex;justify-content:space-between;color:var(--tx2);padding:3px 0;font-size:13px}.lvstat b{color:var(--tx);font-weight:500;font-variant-numeric:tabular-nums}
+.lvoff{border:1px dashed var(--line2);border-radius:10px;padding:22px;text-align:center;color:var(--tx2);margin-bottom:12px}
+.lvoff b{color:var(--tx)}
+.lvnow .q{color:var(--tx2);font-size:13px}.lvnow .s{margin-top:4px;font-size:15px}
 </style>
 </head>
 <body>
 <div class="top"><div class="topin">
   <div class="brand">VideoDash</div>
-  <div class="tabs" id="tabs"><button data-v="stats" class="on">Stats</button><button data-v="queue">Queue</button><button data-v="station">Station</button><button data-v="city">City</button><button data-v="money">Money</button><button data-v="line">Assembly Line</button><button data-v="todo">To-do</button><button data-v="court">Court</button><button data-v="ideas">Ideas</button></div>
+  <div class="tabs" id="tabs"><button data-v="stats" class="on">Stats</button><button data-v="queue">Queue</button><button data-v="station">Station</button><button data-v="city">City</button><button data-v="money">Money</button><button data-v="line">Assembly Line</button><button data-v="todo">To-do</button><button data-v="court">Court</button><button data-v="ideas">Ideas</button><button data-v="live">Livestream</button></div>
   <div class="sp"></div>
   <span class="upd" id="upd"></span>
   <button class="ibtn" id="refreshBtn" title="Refresh stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button>
@@ -519,6 +543,34 @@ textarea{min-height:96px;resize:vertical}
     <input class="idq" id="idQ" placeholder="Search ideas">
     <div class="tbl" id="idX"></div>
   </section>
+  <section id="v-live" class="hidden">
+    <div class="lvoff hidden" id="lvOff"><b>Stream server is off.</b><br>On the stream PC, double-click <b>Start AI Live</b> in Documents\AILive. This tab connects to it automatically.<br><span style="font-size:12.5px;color:var(--tx3)">Only works on the PC that runs the stream. If Opera asks to allow local network access, hit Allow.</span></div>
+    <div class="lvpills" id="lvPills"></div>
+    <div class="lvgrid">
+      <div>
+        <div class="lvc lvnow"><div class="lvh"><span>On air</span><span style="display:flex;gap:6px"><button class="btn" id="lvPause">Pause</button><button class="btn" id="lvSkip">Skip</button></span></div><div class="q" id="lvNowQ">Idle</div><div class="s" id="lvNowS"></div></div>
+        <div class="lvc"><div class="lvh"><span>Laws in line</span><span id="lvQn">0</span></div><div class="lvlist" id="lvQ"></div></div>
+        <div class="lvc"><div class="lvh"><span>Test as a viewer</span></div>
+          <div class="lvrow"><input type="text" id="lvTU" value="tester" style="flex:0 0 110px"><input type="text" id="lvTT" placeholder="in this town ..."><button class="btn pri" id="lvTS">Send</button></div>
+          <div class="lvrow"><button class="btn" id="lvTG">Fake gift</button><button class="btn" id="lvTF">Fake follow</button><span id="lvTR" style="color:var(--tx3);align-self:center;font-size:12.5px"></span></div></div>
+        <div class="lvc"><div class="lvh"><span>Make the mayor say</span></div><div class="lvrow"><input type="text" id="lvSay" placeholder="thanks for 100 followers, we're going till 1k"><button class="btn" id="lvSayB">Queue</button></div></div>
+      </div>
+      <div>
+        <div class="lvc"><div class="lvh"><span>Blocked by filter</span><span id="lvBn">0</span></div><div class="lvlist" id="lvB"></div></div>
+        <div class="lvc"><div class="lvh"><span>Your banned words</span></div><div class="lvrow"><input type="text" id="lvW" placeholder="word or phrase"><button class="btn" id="lvWB">Add</button></div><div class="lvchips" id="lvWs"></div></div>
+        <div class="lvc"><div class="lvh"><span>Banned users</span></div><div class="lvrow"><input type="text" id="lvU" placeholder="tiktok username"><button class="btn" id="lvUB" style="color:var(--down)">Ban</button></div><div class="lvchips" id="lvUs"></div></div>
+        <div class="lvc"><div class="lvh"><span>Effects</span></div><div class="lvfx" id="lvFx"></div></div>
+        <div class="lvc"><div class="lvh"><span>Setup</span></div>
+          <div class="lvrow"><input type="text" id="lvName" placeholder="tiktok username"><button class="btn" id="lvNameB">Save</button></div>
+          <div class="lvrow"><button class="btn" id="lvReset" style="color:var(--down)">Reset town</button><button class="btn" id="lvCopy">Copy OBS link</button></div></div>
+      </div>
+      <div class="lvprev">
+        <div class="lvc"><div class="lvh"><span>Stream preview</span><a href="http://localhost:4800/overlay" target="_blank" style="color:var(--tx3)">open</a></div><div class="lvbox"><iframe id="lvFrame" loading="lazy"></iframe></div><div style="font-size:12px;color:var(--tx3);margin-top:8px;text-align:center">Click the preview once for sound. OBS plays it on its own.</div></div>
+        <div class="lvc"><div class="lvh"><span>Stats</span></div>
+          <div class="lvstat">Laws proposed <b id="lvS1">0</b></div><div class="lvstat">Blocked <b id="lvS2">0</b></div><div class="lvstat">Approved <b id="lvS3">0</b></div><div class="lvstat">Vetoed <b id="lvS4">0</b></div><div class="lvstat">Neighbors <b id="lvS5">0</b></div><div class="lvstat">Likes <b id="lvS6">0</b></div></div>
+      </div>
+    </div>
+  </section>
 </main>
 
 <nav class="bnav" id="bnav">
@@ -531,6 +583,7 @@ textarea{min-height:96px;resize:vertical}
   <button data-v="court"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/></svg>Court</button>
   <button data-v="city"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 21h18M5 21V10h4v11M10 21V4h5v17M16 21v-8h3v8"/></svg>City</button>
 <button data-v="ideas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>Ideas</button>
+<button data-v="live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>Live</button>
 </nav>
 <div class="sheet" id="stSheet"><div class="sheetin" id="stSheetIn"></div></div>
 
@@ -1773,7 +1826,7 @@ document.addEventListener('click', (e) => {
 $('#idQ').addEventListener('input', renderIdeas);
 function setView(v) {
   view = v; $$('#tabs button, #bnav button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
-  $('#v-stats').classList.toggle('hidden', v !== 'stats'); $('#v-queue').classList.toggle('hidden', v !== 'queue'); $('#v-station').classList.toggle('hidden', v !== 'station'); $('#v-money').classList.toggle('hidden', v !== 'money'); if (v === 'money' && TOKEN) getJson('station.json', null).then((s) => { ST = s; renderMoney(); }).catch(() => {}); $('#v-city').classList.toggle('hidden', v !== 'city'); $('#v-todo').classList.toggle('hidden', v !== 'todo'); $('#v-court').classList.toggle('hidden', v !== 'court'); $('#v-ideas').classList.toggle('hidden', v !== 'ideas'); if (v === 'ideas') renderIdeas(); if (v === 'court' && TOKEN) loadCourt(); $('#v-line').classList.toggle('hidden', v !== 'line'); if (v === 'line' && TOKEN) loadLine(); if (v === 'todo' && TOKEN) loadTodo(); if (v === 'station' && TOKEN) loadStation(); if (v === 'city' && TOKEN) loadCity();
+  $('#v-stats').classList.toggle('hidden', v !== 'stats'); $('#v-queue').classList.toggle('hidden', v !== 'queue'); $('#v-station').classList.toggle('hidden', v !== 'station'); $('#v-money').classList.toggle('hidden', v !== 'money'); if (v === 'money' && TOKEN) getJson('station.json', null).then((s) => { ST = s; renderMoney(); }).catch(() => {}); $('#v-city').classList.toggle('hidden', v !== 'city'); $('#v-todo').classList.toggle('hidden', v !== 'todo'); $('#v-court').classList.toggle('hidden', v !== 'court'); $('#v-ideas').classList.toggle('hidden', v !== 'ideas'); $('#v-live').classList.toggle('hidden', v !== 'live'); if (v === 'live') setTimeout(lvStart); if (v === 'ideas') renderIdeas(); if (v === 'court' && TOKEN) loadCourt(); $('#v-line').classList.toggle('hidden', v !== 'line'); if (v === 'line' && TOKEN) loadLine(); if (v === 'todo' && TOKEN) loadTodo(); if (v === 'station' && TOKEN) loadStation(); if (v === 'city' && TOKEN) loadCity();
   history.replaceState(null, '', '#' + v); if (v === 'stats' && S) drawChart(); scrollTo({ top: 0 });
 }
 $$('#tabs button, #bnav button').forEach((b) => b.onclick = () => setView(b.dataset.v));
@@ -1801,6 +1854,7 @@ if (location.hash === '#city') setView('city');
 if (location.hash === '#todo') setView('todo');
 if (location.hash === '#court') setView('court');
 if (location.hash === '#ideas') setView('ideas');
+if (location.hash === '#live') setView('live');
 if (location.hash === '#line') setView('line');
 setSS(SS);
 if (TOKEN) load(); else logout();
@@ -1810,6 +1864,68 @@ setInterval(async () => {
   try { const q = await getJson('queue.json', []); const was = JSON.stringify(S.queue); S.queue = q; if (JSON.stringify(q) !== was) { if (q.some((x) => x.thumbExt && !TH[x.id])) TH = await getJson('thumbs.json', {}).catch(() => TH); renderQueue(); if (openId) openItem(openId); } } catch {}
 }, 20000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S && Date.now() - (load.t || 0) > 60000) { load.t = Date.now(); load(); } });
+
+/* ===== Livestream (talks to the AI Live server running on this PC) ===== */
+const LV = 'http://localhost:4800';
+let lvES = null, lvFxDrawn = false, lvLast = null, lvRetry = null;
+const lvPost = (p, b = {}) => fetch(LV + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).then((r) => r.json()).catch(() => ({ ok: false, reason: 'server off' }));
+const lvAgo = (t) => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? s + 's' : Math.round(s / 60) + 'm'; };
+function lvStart() {
+  if (lvES) return;
+  lvES = new EventSource(LV + '/events?kind=dashboard');
+  lvES.onopen = () => { $('#lvOff').classList.add('hidden'); if (!$('#lvFrame').src) $('#lvFrame').src = LV + '/overlay'; };
+  lvES.onmessage = (e) => { const m = JSON.parse(e.data); if (m.status) lvStatus(m.status); if (m.type === 'state') lvState(m); };
+  lvES.onerror = () => { $('#lvOff').classList.remove('hidden'); lvPills(null); lvES.close(); lvES = null; clearTimeout(lvRetry); lvRetry = setTimeout(() => { if (view === 'live') lvStart(); }, 5000); };
+}
+function lvPills(s) {
+  const p = (cls, t) => `<span class="lvpill"><span class="lvdot ${cls}"></span>${esc(t)}</span>`;
+  if (!s) { $('#lvPills').innerHTML = p('bad', 'Server off'); return; }
+  $('#lvPills').innerHTML = p('ok', 'Server on')
+    + p(s.tiktok === 'live' ? 'ok' : 'warn', s.username ? `@${s.username}: ${s.tiktok === 'live' ? 'live, reading chat' : 'waiting for you to go live'}` : 'No TikTok username')
+    + p(s.llmHealthy === false ? 'bad' : s.llmHealthy ? 'ok' : 'warn', s.llmHealthy === false ? 'AI failing (using backup lines)' : 'AI ' + s.llm)
+    + p(s.overlays > 1 ? 'ok' : 'warn', `${Math.max(0, s.overlays - 1)} OBS overlay${s.overlays - 1 === 1 ? '' : 's'}`)
+    + p('', `${s.viewers} viewers`);
+}
+function lvStatus(s) {
+  lvPills(s);
+  $('#lvWs').innerHTML = s.extraWords.map((w) => `<span>${esc(w)} <a data-lvunword="${esc(w)}">×</a></span>`).join('') || '<span style="border:0;color:var(--tx3)">none (built-in filter still on)</span>';
+  $('#lvUs').innerHTML = s.bannedUsers.map((u) => `<span>${esc(u)} <a data-lvunban="${esc(u)}">×</a></span>`).join('') || '<span style="border:0;color:var(--tx3)">none</span>';
+  if (!lvFxDrawn) { $('#lvFx').innerHTML = s.effects.map((f) => `<button class="btn" data-lvfx="${f}">${f}</button>`).join(''); lvFxDrawn = true; }
+  if (document.activeElement !== $('#lvName') && !$('#lvName').value) $('#lvName').placeholder = s.username ? '@' + s.username : 'tiktok username';
+}
+function lvState(m) {
+  lvLast = m;
+  $('#lvPause').textContent = m.paused ? 'Resume' : 'Pause'; $('#lvPause').classList.toggle('pri', m.paused);
+  const n = m.now;
+  $('#lvNowQ').textContent = n ? (n.kind === 'law' ? `${n.name}: in this town ${n.text}` : n.kind === 'idle' ? 'Mayor talking to chat' : `${n.kind} ${n.name || ''}`) : (m.paused ? 'Paused' : 'Idle');
+  $('#lvNowS').innerHTML = n ? `${n.verdict && n.kind === 'law' ? `<span class="lvtag ${n.verdict === 'approved' ? 'ok' : 'bad'}">${n.verdict}</span> ` : ''}${esc(n.say || '')}` : '';
+  $('#lvQn').textContent = m.queue.length;
+  $('#lvQ').innerHTML = m.queue.map((q) => `<div class="lvi"><div class="g"><div class="u">${esc(q.name)} <span class="lvtag">${q.kind}${q.priority >= 8 ? ' · gifter' : ''}</span></div><div class="x">${esc(q.text || q.gift || '')}</div></div><button class="btn" data-lvrm="${q.id}">remove</button>${q.userId ? `<button class="btn" style="color:var(--down)" data-lvban="${esc(q.userId)}">ban</button>` : ''}</div>`).join('') || '<div style="color:var(--tx3);font-size:13px">Nobody in line. Mayor does idle chatter.</div>';
+  $('#lvBn').textContent = m.blocked.length;
+  $('#lvB').innerHTML = m.blocked.map((b) => `<div class="lvi"><div class="g"><div class="u">${esc(b.user)} · ${lvAgo(b.t)}</div><div class="x">${esc(b.text)}</div></div><span class="lvtag bad">${esc(b.reason)}</span></div>`).join('') || '<div style="color:var(--tx3);font-size:13px">Nothing blocked yet</div>';
+  const t = m.town || {};
+  $('#lvS1').textContent = m.stats.received; $('#lvS2').textContent = m.stats.blocked; $('#lvS3').textContent = t.approved ?? 0; $('#lvS4').textContent = t.vetoed ?? 0; $('#lvS5').textContent = t.neighbors ?? 0; $('#lvS6').textContent = m.likes;
+}
+document.addEventListener('click', (e) => {
+  const d = e.target.dataset || {};
+  if (d.lvrm) lvPost('/api/remove', { id: d.lvrm });
+  if (d.lvban && confirm(`Ban ${d.lvban}?`)) lvPost('/api/ban', { user: d.lvban });
+  if (d.lvunban) lvPost('/api/unban', { user: d.lvunban });
+  if (d.lvunword) lvPost('/api/unword', { word: d.lvunword });
+  if (d.lvfx) lvPost('/api/effect', { name: d.lvfx });
+});
+const lvSend = async () => { const text = $('#lvTT').value.trim(); if (!text) return; const r = await lvPost('/api/chat', { user: $('#lvTU').value || 'tester', text }); $('#lvTR').textContent = r.ok ? 'in line' : `blocked: ${r.reason}`; $('#lvTT').value = ''; };
+$('#lvTS').onclick = lvSend; $('#lvTT').onkeydown = (e) => e.key === 'Enter' && lvSend();
+$('#lvTG').onclick = () => lvPost('/api/gift', { user: $('#lvTU').value, gift: 'Rose', count: 5, diamonds: 5 });
+$('#lvTF').onclick = () => lvPost('/api/follow', { user: $('#lvTU').value });
+$('#lvSayB').onclick = () => { lvPost('/api/say', { text: $('#lvSay').value }); $('#lvSay').value = ''; };
+$('#lvWB').onclick = () => { lvPost('/api/word', { word: $('#lvW').value }); $('#lvW').value = ''; };
+$('#lvUB').onclick = () => { lvPost('/api/ban', { user: $('#lvU').value }); $('#lvU').value = ''; };
+$('#lvNameB').onclick = async () => { const r = await lvPost('/api/username', { username: $('#lvName').value }); if (!r.ok) alert(r.reason); $('#lvName').value = ''; };
+$('#lvReset').onclick = () => confirm('Wipe the town (neighbors + law count)?') && lvPost('/api/town/reset');
+$('#lvCopy').onclick = () => { navigator.clipboard.writeText(LV + '/overlay'); $('#lvCopy').textContent = 'Copied'; setTimeout(() => ($('#lvCopy').textContent = 'Copy OBS link'), 1500); };
+$('#lvPause').onclick = () => lvPost('/api/pause');
+$('#lvSkip').onclick = () => lvPost('/api/skip');
 </script>
 </body>
 </html>
