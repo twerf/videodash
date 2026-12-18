@@ -559,9 +559,9 @@ textarea{min-height:96px;resize:vertical}
         <div class="lvc lvnow"><div class="lvh"><span>On air</span><span style="display:flex;gap:6px"><button class="btn" id="lvPause">Pause</button><button class="btn" id="lvSkip">Skip</button></span></div><div class="q" id="lvNowQ">Idle</div><div class="s" id="lvNowS"></div></div>
         <div class="lvc"><div class="lvh"><span>Laws in line</span><span id="lvQn">0</span></div><div class="lvlist" id="lvQ"></div></div>
         <div class="lvc"><div class="lvh"><span>Test as a viewer</span></div>
-          <div class="lvrow"><input type="text" id="lvTU" value="tester" style="flex:0 0 110px"><input type="text" id="lvTT" placeholder="in this town ..."><button class="btn pri" id="lvTS">Send</button></div>
+          <div class="lvrow"><input type="text" id="lvTU" value="tester" style="flex:0 0 110px"><input type="text" id="lvTT" placeholder="type anything, it becomes a law"><button class="btn pri" id="lvTS">Send</button></div>
           <div class="lvrow"><button class="btn" id="lvTG">Fake gift</button><button class="btn" id="lvTF">Fake follow</button><span id="lvTR" style="color:var(--tx3);align-self:center;font-size:12.5px"></span></div></div>
-        <div class="lvc"><div class="lvh"><span>Make the mayor say</span></div><div class="lvrow"><input type="text" id="lvSay" placeholder="thanks for 100 followers, we're going till 1k"><button class="btn" id="lvSayB">Queue</button></div></div>
+        <div class="lvc"><div class="lvh"><span>Make the captain say</span></div><div class="lvrow"><input type="text" id="lvSay" placeholder="thanks for 100 followers, we're going till 1k"><button class="btn" id="lvSayB">Queue</button></div></div>
       </div>
       <div>
         <div class="lvc"><div class="lvh"><span>Blocked by filter</span><span id="lvBn">0</span></div><div class="lvlist" id="lvB"></div></div>
@@ -570,12 +570,13 @@ textarea{min-height:96px;resize:vertical}
         <div class="lvc"><div class="lvh"><span>Effects</span></div><div class="lvfx" id="lvFx"></div></div>
         <div class="lvc"><div class="lvh"><span>Setup</span></div>
           <div class="lvrow"><input type="text" id="lvName" placeholder="tiktok username"><button class="btn" id="lvNameB">Save</button></div>
-          <div class="lvrow"><button class="btn" id="lvReset" style="color:var(--down)">Reset town</button><button class="btn" id="lvCopy">Copy OBS link</button></div></div>
+          <div class="lvrow"><input type="password" id="lvFish" placeholder="Fish Audio API key (real In This Town voice)"><button class="btn" id="lvFishB">Save</button></div>
+          <div class="lvrow"><button class="btn" id="lvReset" style="color:var(--down)">Empty the plane</button><button class="btn" id="lvCopy">Copy OBS link</button></div></div>
       </div>
       <div class="lvprev">
         <div class="lvc"><div class="lvh"><span>Stream preview</span><a href="http://localhost:4800/overlay" target="_blank" style="color:var(--tx3)">open</a></div><div class="lvbox"><iframe id="lvFrame" loading="lazy"></iframe></div><div style="font-size:12px;color:var(--tx3);margin-top:8px;text-align:center">Click the preview once for sound. OBS plays it on its own.</div></div>
         <div class="lvc"><div class="lvh"><span>Stats</span></div>
-          <div class="lvstat">Laws proposed <b id="lvS1">0</b></div><div class="lvstat">Blocked <b id="lvS2">0</b></div><div class="lvstat">Approved <b id="lvS3">0</b></div><div class="lvstat">Vetoed <b id="lvS4">0</b></div><div class="lvstat">Neighbors <b id="lvS5">0</b></div><div class="lvstat">Likes <b id="lvS6">0</b></div></div>
+          <div class="lvstat">Laws proposed <b id="lvS1">0</b></div><div class="lvstat">Blocked <b id="lvS2">0</b></div><div class="lvstat">Approved <b id="lvS3">0</b></div><div class="lvstat">Vetoed <b id="lvS4">0</b></div><div class="lvstat">Passengers <b id="lvS5">0</b></div><div class="lvstat">Likes <b id="lvS6">0</b></div></div>
       </div>
     </div>
   </section>
@@ -1916,6 +1917,7 @@ function lvPills(s) {
     + p(s.tiktok === 'live' ? 'ok' : 'warn', s.username ? `@${s.username}: ${s.tiktok === 'live' ? 'live, reading chat' : 'waiting for you to go live'}` : 'No TikTok username')
     + p(s.llmHealthy === false ? 'bad' : s.llmHealthy ? 'ok' : 'warn', s.llmHealthy === false ? 'AI failing (using backup lines)' : 'AI ' + s.llm)
     + p(s.overlays > 1 ? 'ok' : 'warn', `${Math.max(0, s.overlays - 1)} OBS overlay${s.overlays - 1 === 1 ? '' : 's'}`)
+    + p(/Fish/.test(s.narrator || '') ? 'ok' : 'warn', 'Narrator: ' + (s.narrator || '?'))
     + p('', `${s.viewers} viewers`);
 }
 function lvStatus(s) {
@@ -1929,10 +1931,10 @@ function lvState(m) {
   lvLast = m;
   $('#lvPause').textContent = m.paused ? 'Resume' : 'Pause'; $('#lvPause').classList.toggle('pri', m.paused);
   const n = m.now;
-  $('#lvNowQ').textContent = n ? (n.kind === 'law' ? `${n.name}: in this town ${n.text}` : n.kind === 'idle' ? 'Mayor talking to chat' : `${n.kind} ${n.name || ''}`) : (m.paused ? 'Paused' : 'Idle');
+  $('#lvNowQ').textContent = n ? (n.kind === 'law' ? `${n.name}: in this town ${n.text}` : n.kind === 'idle' ? 'Captain on the intercom' : `${n.kind} ${n.name || ''}`) : (m.paused ? 'Paused' : 'Idle');
   $('#lvNowS').innerHTML = n ? `${n.verdict && n.kind === 'law' ? `<span class="lvtag ${n.verdict === 'approved' ? 'ok' : 'bad'}">${n.verdict}</span> ` : ''}${esc(n.say || '')}` : '';
   $('#lvQn').textContent = m.queue.length;
-  $('#lvQ').innerHTML = m.queue.map((q) => `<div class="lvi"><div class="g"><div class="u">${esc(q.name)} <span class="lvtag">${q.kind}${q.priority >= 8 ? ' · gifter' : ''}</span></div><div class="x">${esc(q.text || q.gift || '')}</div></div><button class="btn" data-lvrm="${q.id}">remove</button>${q.userId ? `<button class="btn" style="color:var(--down)" data-lvban="${esc(q.userId)}">ban</button>` : ''}</div>`).join('') || '<div style="color:var(--tx3);font-size:13px">Nobody in line. Mayor does idle chatter.</div>';
+  $('#lvQ').innerHTML = m.queue.map((q) => `<div class="lvi"><div class="g"><div class="u">${esc(q.name)} <span class="lvtag">${q.kind}${q.priority >= 8 ? ' · gifter' : ''}</span></div><div class="x">${esc(q.text || q.gift || '')}</div></div><button class="btn" data-lvrm="${q.id}">remove</button>${q.userId ? `<button class="btn" style="color:var(--down)" data-lvban="${esc(q.userId)}">ban</button>` : ''}</div>`).join('') || '<div style="color:var(--tx3);font-size:13px">Nobody in line. NPC passengers keep it moving.</div>';
   $('#lvBn').textContent = m.blocked.length;
   $('#lvB').innerHTML = m.blocked.map((b) => `<div class="lvi"><div class="g"><div class="u">${esc(b.user)} · ${lvAgo(b.t)}</div><div class="x">${esc(b.text)}</div></div><span class="lvtag bad">${esc(b.reason)}</span></div>`).join('') || '<div style="color:var(--tx3);font-size:13px">Nothing blocked yet</div>';
   const t = m.town || {};
@@ -1954,7 +1956,8 @@ $('#lvSayB').onclick = () => { lvPost('/api/say', { text: $('#lvSay').value }); 
 $('#lvWB').onclick = () => { lvPost('/api/word', { word: $('#lvW').value }); $('#lvW').value = ''; };
 $('#lvUB').onclick = () => { lvPost('/api/ban', { user: $('#lvU').value }); $('#lvU').value = ''; };
 $('#lvNameB').onclick = async () => { const r = await lvPost('/api/username', { username: $('#lvName').value }); if (!r.ok) alert(r.reason); $('#lvName').value = ''; };
-$('#lvReset').onclick = () => confirm('Wipe the town (neighbors + law count)?') && lvPost('/api/town/reset');
+$('#lvReset').onclick = () => confirm('Empty the plane (all passengers + law count)?') && lvPost('/api/town/reset');
+$('#lvFishB').onclick = async () => { const r = await lvPost('/api/fishkey', { key: $('#lvFish').value }); $('#lvFish').value = ''; alert(r.ok ? 'Saved. Narrator now uses the In This Town voice.' : r.reason); };
 $('#lvCopy').onclick = () => { navigator.clipboard.writeText(LV + '/overlay'); $('#lvCopy').textContent = 'Copied'; setTimeout(() => ($('#lvCopy').textContent = 'Copy OBS link'), 1500); };
 $('#lvPause').onclick = () => lvPost('/api/pause');
 $('#lvSkip').onclick = () => lvPost('/api/skip');
