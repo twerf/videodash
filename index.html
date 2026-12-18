@@ -1835,6 +1835,9 @@ $('#idAdd').onclick = async () => {
   } catch (err) { toast('Save failed: ' + err.message); }
   $('#idAdd').disabled = false;
 };
+document.addEventListener('click', async (e) => { const r = e.target.closest('[data-idretry]'); if (!r) return;
+  const note = prompt('Add a note? (e.g. paste the caption if the link will not open)') || '';
+  try { IDJ = await mutate('ideas.json', { items: [] }, (cur) => { const x = cur.items.find((y) => y.id === r.dataset.idretry); if (x) Object.assign(x, { status: 'pending', error: '', stage: '' }, note ? { note } : {}); return cur; }, 'ideas: retry'); renderIdeas(); toast('Retrying in a few minutes'); } catch (err) { toast('Save failed: ' + err.message); } });
 const idState = () => JSON.parse(localStorage.getItem('vd_ideas') || '{}');
 function renderIdeas() {
   const st = idState(), q = ($('#idQ').value || '').toLowerCase(), ALL = idAll(), RATED = ALL.filter((i) => i.status === 'done'), PEND = ALL.filter((i) => i.status !== 'done');
@@ -1844,7 +1847,7 @@ function renderIdeas() {
   const L = RATED.filter((i) => (!idTier || i.t === idTier) && (idCat === 'All' || i.c === idCat) && (!q || (i.n + i.w + i.y).toLowerCase().includes(q))).sort((a, b) => a.t - b.t || b.s - a.s);
   const done = RATED.filter((i) => st[i.n] === 'done').length, doing = RATED.filter((i) => st[i.n] === 'doing').length;
   $('#idLine').textContent = `${RATED.length} ideas from your TikTok links · ${doing} doing · ${done} done` + (PEND.length ? ` · ${PEND.length} being rated` : '');
-  const pRow = (i) => `<div class="tr idr"><div class="sc">…</div><div style="min-width:0"><div class="t"><a href="${esc(i.u[0])}" target="_blank" rel="noopener" style="color:inherit">${esc(i.u[0].replace(/^https?:\/\/(www\.)?/, ''))}</a></div><div class="w ${i.status === 'failed' ? 'idfail' : 'idpend'}">${i.status === 'failed' ? 'Could not rate: ' + esc(i.error || '') : i.status === 'running' ? esc(i.stage || 'Rating') + '...' : 'Waiting to be rated'}</div>${i.note ? `<div class="y">Your note: ${esc(i.note)}</div>` : ''}</div></div>`;
+  const pRow = (i) => `<div class="tr idr"><div class="sc">…</div><div style="min-width:0"><div class="t"><a href="${esc(i.u[0])}" target="_blank" rel="noopener" style="color:inherit">${esc(i.u[0].replace(/^https?:\/\/(www\.)?/, ''))}</a></div><div class="w ${i.status === 'failed' ? 'idfail' : 'idpend'}">${i.status === 'failed' ? 'Could not rate: ' + esc(i.error || '') : i.status === 'running' ? esc(i.stage || 'Rating') + '...' : 'Waiting to be rated'}</div>${i.note ? `<div class="y">Your note: ${esc(i.note)}</div>` : ''}</div>${i.status === 'failed' ? `<button class="idst" data-idretry="${i.id}">Retry</button>` : ''}</div>`;
   $('#idX').innerHTML = (!idTier && idCat === 'All' && !q ? PEND.map(pRow).join('') : '') + L.map((i) => { const s = st[i.n] || ''; return `<div class="tr idr"><div class="sc t${i.t}">${i.s}</div><div style="min-width:0"><div class="t">${esc(i.n)}</div><div class="w">${esc(i.w)}</div><div class="y">${esc(i.y)}</div><div class="ln">${i.u.map((u, k) => `<a href="${u}" target="_blank" rel="noopener">${i.u.length > 1 ? 'Video ' + (k + 1) : 'Open'}</a>`).join('')}<span class="dim">${esc(i.c)}</span></div></div><button class="idst ${s}" data-ids="${esc(i.n)}">${ID_STL[s]}</button></div>`; }).join('') || '<div class="tr dim">Nothing here</div>';
 }
 document.addEventListener('click', (e) => {
