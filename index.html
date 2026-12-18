@@ -386,6 +386,10 @@ textarea{min-height:96px;resize:vertical}
 .idr .t{font-weight:500}.idr .w{font-size:12.5px;color:var(--tx2);margin-top:2px}.idr .y{font-size:12.5px;color:var(--tx);margin-top:3px}
 .idr .ln{font-size:12px;margin-top:4px;display:flex;gap:8px;flex-wrap:wrap}.idr .ln a{color:var(--tx3)}
 .idst{font:inherit;font-size:11.5px;padding:3px 8px;border-radius:5px;border:1px solid var(--line2);background:transparent;color:var(--tx3);cursor:pointer;white-space:nowrap}
+.idadd{border:1px solid var(--line);border-radius:12px;background:var(--s1);padding:12px;margin-bottom:12px;display:flex;flex-direction:column;gap:8px}
+.idadd textarea,.idadd input{width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:9px 11px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--tx);resize:vertical;min-height:0}
+.idaddr{display:flex;gap:8px}.idaddr input{flex:1}
+.idpend{color:#e2b93b}.idfail{color:var(--down)}
 .idst.doing{color:#e2b93b;border-color:#e2b93b55}.idst.done{color:var(--up);border-color:#4cc38a55}.idst.skip{color:var(--tx3);text-decoration:line-through}
 /* livestream */
 .lvgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 290px;gap:12px;align-items:start}
@@ -537,6 +541,10 @@ textarea{min-height:96px;resize:vertical}
     <div id="qList"></div>
   </section>
   <section id="v-ideas" class="hidden">
+    <div class="idadd">
+      <textarea id="idUrl" rows="2" placeholder="Paste TikTok links (or any link). Several at once is fine, one per line."></textarea>
+      <div class="idaddr"><input id="idNote" placeholder="Note (optional): what caught your eye"><button class="btn pri" id="idAdd">Add</button></div>
+    </div>
     <div class="stline"><span class="dot on"></span><span id="idLine"></span></div>
     <div class="idf" id="idTier"></div>
     <div class="idf" id="idCat"></div>
@@ -1807,16 +1815,37 @@ const IDEAS=[{"t":1,"s":9,"c":"Clips","n":"\"___ core\" movie compilations","u":
 const ID_TIERS = { 0: 'All', 1: 'Use it', 2: 'Worth doing', 3: 'Meh', 4: 'Skip' };
 const ID_ST = ['', 'doing', 'done', 'skip'], ID_STL = { '': 'Mark', doing: 'Doing', done: 'Done', skip: 'Nah' };
 let idTier = 0, idCat = 'All';
+let IDJ = null;
+const idCanon = (u) => { u = u.trim().replace(/[).,]+$/, ''); if (/tiktok\.com|instagram\.com|youtu\.be/.test(u)) u = u.split('?')[0]; return u.replace(/\/$/, '') + '/'; };
+const idAll = () => (IDJ?.items || IDEAS.map((x) => ({ ...x, status: 'done' })));
+async function loadIdeas() { try { IDJ = await getJson('ideas.json', { items: [] }); if (!IDJ.items?.length) IDJ = null; } catch (e) { toast('Ideas: ' + e.message); } renderIdeas(); }
+setInterval(() => { if (TOKEN && view === 'ideas' && document.visibilityState === 'visible' && idAll().some((x) => x.status === 'pending' || x.status === 'running')) loadIdeas(); }, 10000);
+$('#idAdd').onclick = async () => {
+  const urls = [...new Set(($('#idUrl').value.match(/https?:\/\/[^\s<>"']+/g) || []).map(idCanon))], note = $('#idNote').value.trim();
+  if (!urls.length) { toast('Paste a link first'); return; }
+  $('#idAdd').disabled = true; let dup = 0, add = 0;
+  try {
+    IDJ = await mutate('ideas.json', { items: [] }, (cur) => { cur.items ||= [];
+      if (!cur.items.length) cur.items = IDEAS.map((x) => ({ id: uid(), status: 'done', added: 0, ...x }));
+      for (const u of urls) { if (cur.items.some((x) => (x.u || []).some((v) => idCanon(v) === u))) { dup++; continue; }
+        cur.items.unshift({ id: uid(), u: [u], status: 'pending', note, added: Date.now(), from: 'site' }); add++; }
+      return cur; }, `ideas: add ${urls.length}`);
+    $('#idUrl').value = ''; $('#idNote').value = ''; renderIdeas();
+    toast(add ? `Added ${add}. Rating ${add > 1 ? 'them' : 'it'} in a few minutes.` + (dup ? ` ${dup} already in here.` : '') : 'Already in here.');
+  } catch (err) { toast('Save failed: ' + err.message); }
+  $('#idAdd').disabled = false;
+};
 const idState = () => JSON.parse(localStorage.getItem('vd_ideas') || '{}');
 function renderIdeas() {
-  const st = idState(), q = ($('#idQ').value || '').toLowerCase();
-  const cats = ['All', ...new Set(IDEAS.map((i) => i.c))];
-  $('#idTier').innerHTML = Object.entries(ID_TIERS).map(([k, v]) => `<button data-idt="${k}" class="${+k === idTier ? 'on' : ''}">${v} <span style="opacity:.6">${+k ? IDEAS.filter((i) => i.t === +k).length : IDEAS.length}</span></button>`).join('');
+  const st = idState(), q = ($('#idQ').value || '').toLowerCase(), ALL = idAll(), RATED = ALL.filter((i) => i.status === 'done'), PEND = ALL.filter((i) => i.status !== 'done');
+  const cats = ['All', ...new Set(idAll().filter((i) => i.c).map((i) => i.c))];
+  $('#idTier').innerHTML = Object.entries(ID_TIERS).map(([k, v]) => `<button data-idt="${k}" class="${+k === idTier ? 'on' : ''}">${v} <span style="opacity:.6">${+k ? RATED.filter((i) => i.t === +k).length : RATED.length}</span></button>`).join('');
   $('#idCat').innerHTML = cats.map((c) => `<button data-idc="${c}" class="${c === idCat ? 'on' : ''}">${c}</button>`).join('');
-  const L = IDEAS.filter((i) => (!idTier || i.t === idTier) && (idCat === 'All' || i.c === idCat) && (!q || (i.n + i.w + i.y).toLowerCase().includes(q))).sort((a, b) => a.t - b.t || b.s - a.s);
-  const done = IDEAS.filter((i) => st[i.n] === 'done').length, doing = IDEAS.filter((i) => st[i.n] === 'doing').length;
-  $('#idLine').textContent = `${IDEAS.length} ideas from your TikTok links · ${doing} doing · ${done} done`;
-  $('#idX').innerHTML = L.map((i) => { const s = st[i.n] || ''; return `<div class="tr idr"><div class="sc t${i.t}">${i.s}</div><div style="min-width:0"><div class="t">${esc(i.n)}</div><div class="w">${esc(i.w)}</div><div class="y">${esc(i.y)}</div><div class="ln">${i.u.map((u, k) => `<a href="${u}" target="_blank" rel="noopener">${i.u.length > 1 ? 'Video ' + (k + 1) : 'Open'}</a>`).join('')}<span class="dim">${esc(i.c)}</span></div></div><button class="idst ${s}" data-ids="${esc(i.n)}">${ID_STL[s]}</button></div>`; }).join('') || '<div class="tr dim">Nothing here</div>';
+  const L = RATED.filter((i) => (!idTier || i.t === idTier) && (idCat === 'All' || i.c === idCat) && (!q || (i.n + i.w + i.y).toLowerCase().includes(q))).sort((a, b) => a.t - b.t || b.s - a.s);
+  const done = RATED.filter((i) => st[i.n] === 'done').length, doing = RATED.filter((i) => st[i.n] === 'doing').length;
+  $('#idLine').textContent = `${RATED.length} ideas from your TikTok links · ${doing} doing · ${done} done` + (PEND.length ? ` · ${PEND.length} being rated` : '');
+  const pRow = (i) => `<div class="tr idr"><div class="sc">…</div><div style="min-width:0"><div class="t"><a href="${esc(i.u[0])}" target="_blank" rel="noopener" style="color:inherit">${esc(i.u[0].replace(/^https?:\/\/(www\.)?/, ''))}</a></div><div class="w ${i.status === 'failed' ? 'idfail' : 'idpend'}">${i.status === 'failed' ? 'Could not rate: ' + esc(i.error || '') : i.status === 'running' ? esc(i.stage || 'Rating') + '...' : 'Waiting to be rated'}</div>${i.note ? `<div class="y">Your note: ${esc(i.note)}</div>` : ''}</div></div>`;
+  $('#idX').innerHTML = (!idTier && idCat === 'All' && !q ? PEND.map(pRow).join('') : '') + L.map((i) => { const s = st[i.n] || ''; return `<div class="tr idr"><div class="sc t${i.t}">${i.s}</div><div style="min-width:0"><div class="t">${esc(i.n)}</div><div class="w">${esc(i.w)}</div><div class="y">${esc(i.y)}</div><div class="ln">${i.u.map((u, k) => `<a href="${u}" target="_blank" rel="noopener">${i.u.length > 1 ? 'Video ' + (k + 1) : 'Open'}</a>`).join('')}<span class="dim">${esc(i.c)}</span></div></div><button class="idst ${s}" data-ids="${esc(i.n)}">${ID_STL[s]}</button></div>`; }).join('') || '<div class="tr dim">Nothing here</div>';
 }
 document.addEventListener('click', (e) => {
   const a = e.target.closest('[data-idt]'); if (a) { idTier = +a.dataset.idt; renderIdeas(); return; }
@@ -1826,7 +1855,7 @@ document.addEventListener('click', (e) => {
 $('#idQ').addEventListener('input', renderIdeas);
 function setView(v) {
   view = v; $$('#tabs button, #bnav button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
-  $('#v-stats').classList.toggle('hidden', v !== 'stats'); $('#v-queue').classList.toggle('hidden', v !== 'queue'); $('#v-station').classList.toggle('hidden', v !== 'station'); $('#v-money').classList.toggle('hidden', v !== 'money'); if (v === 'money' && TOKEN) getJson('station.json', null).then((s) => { ST = s; renderMoney(); }).catch(() => {}); $('#v-city').classList.toggle('hidden', v !== 'city'); $('#v-todo').classList.toggle('hidden', v !== 'todo'); $('#v-court').classList.toggle('hidden', v !== 'court'); $('#v-ideas').classList.toggle('hidden', v !== 'ideas'); $('#v-live').classList.toggle('hidden', v !== 'live'); if (v === 'live') setTimeout(lvStart); if (v === 'ideas') renderIdeas(); if (v === 'court' && TOKEN) loadCourt(); $('#v-line').classList.toggle('hidden', v !== 'line'); if (v === 'line' && TOKEN) loadLine(); if (v === 'todo' && TOKEN) loadTodo(); if (v === 'station' && TOKEN) loadStation(); if (v === 'city' && TOKEN) loadCity();
+  $('#v-stats').classList.toggle('hidden', v !== 'stats'); $('#v-queue').classList.toggle('hidden', v !== 'queue'); $('#v-station').classList.toggle('hidden', v !== 'station'); $('#v-money').classList.toggle('hidden', v !== 'money'); if (v === 'money' && TOKEN) getJson('station.json', null).then((s) => { ST = s; renderMoney(); }).catch(() => {}); $('#v-city').classList.toggle('hidden', v !== 'city'); $('#v-todo').classList.toggle('hidden', v !== 'todo'); $('#v-court').classList.toggle('hidden', v !== 'court'); $('#v-ideas').classList.toggle('hidden', v !== 'ideas'); $('#v-live').classList.toggle('hidden', v !== 'live'); if (v === 'live') setTimeout(lvStart); if (v === 'ideas') { renderIdeas(); if (TOKEN) loadIdeas(); } if (v === 'court' && TOKEN) loadCourt(); $('#v-line').classList.toggle('hidden', v !== 'line'); if (v === 'line' && TOKEN) loadLine(); if (v === 'todo' && TOKEN) loadTodo(); if (v === 'station' && TOKEN) loadStation(); if (v === 'city' && TOKEN) loadCity();
   history.replaceState(null, '', '#' + v); if (v === 'stats' && S) drawChart(); scrollTo({ top: 0 });
 }
 $$('#tabs button, #bnav button').forEach((b) => b.onclick = () => setView(b.dataset.v));
