@@ -1090,7 +1090,7 @@ function openItem(id) {
     ${q.when ? `<div class="field"><div class="fl">Planned</div><div>${whenFmt(q.when)}</div></div>` : ''}
     ${q.notes ? `<div class="field"><div class="fl">Notes</div><div class="mut">${esc(q.notes)}</div></div>` : ''}
     ${q.aiNote ? `<div class="note">Why this caption: ${esc(q.aiNote)}</div>` : ''}
-    <div class="acts">${q.file ? `<button class="btn${readyFiles[q.file.sha] ? ' pri' : ''}" data-act="save">${readyFiles[q.file.sha] ? 'Save to Photos' : 'Save video'}</button>` : ''}<button class="btn" data-act="edit">Edit</button>${q.file && q.autofill !== 'pending' ? '<button class="btn" data-act="rewrite">Rewrite caption</button>' : ''}<button class="btn danger" data-act="del">Delete</button></div>`;
+    <div class="acts">${q.file ? `<button class="btn${readyFiles[q.file.sha] ? ' pri' : ''}" data-act="save">${readyFiles[q.file.sha] ? 'Save to Photos' : 'Save video'}</button>` : ''}<button class="btn" data-act="posted">${q.status === 'posted' ? 'Move back to To post' : 'Mark as posted'}</button><button class="btn" data-act="edit">Edit</button>${q.file && q.autofill !== 'pending' ? '<button class="btn" data-act="rewrite">Rewrite caption</button>' : ''}<button class="btn danger" data-act="del">Delete</button></div>`;
   $('#qSheet').classList.add('on');
 }
 $('#qSheetIn').onclick = async (e) => {
@@ -1109,6 +1109,12 @@ $('#qSheetIn').onclick = async (e) => {
     return;
   }
   const act = e.target.closest('[data-act]')?.dataset.act;
+  if (act === 'posted') {   // manual toggle, works with or without picked accounts (toons have none)
+    q.status = q.status === 'posted' ? 'ready' : 'posted'; openItem(q.id); renderQueue();
+    try { await api('/api/queue', { method: 'POST', body: JSON.stringify({ id: q.id, status: q.status }) }); toast(q.status === 'posted' ? 'Marked as posted' : 'Moved back'); }
+    catch (err) { toast('Save failed: ' + err.message); load(); }
+    return;
+  }
   if (act === 'load') {
     const box = e.target.closest('[data-act]'); box.innerHTML = '<span>Loading…</span>';
     try { const b = await videoBlob(q.file); readyFiles[q.file.sha] ||= new File([b], (q.file.name || 'video.mp4').replace(/\.\w+$/, '') + '.mp4', { type: 'video/mp4' }); $('#vbox').innerHTML = `<div class="vid"><video controls playsinline src="${URL.createObjectURL(b)}"></video></div>`; }
