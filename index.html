@@ -565,6 +565,7 @@ textarea{min-height:96px;resize:vertical}
       </div>
       <div>
         <div class="lvc"><div class="lvh"><span>Blocked by filter</span><span id="lvBn">0</span></div><div class="lvlist" id="lvB"></div></div>
+        <div class="lvc"><div class="lvh"><span>What the stream actually said (ears)</span><span id="lvEars">off</span></div><div class="lvlist" id="lvH"></div></div>
         <div class="lvc"><div class="lvh"><span>Your banned words</span></div><div class="lvrow"><input type="text" id="lvW" placeholder="word or phrase"><button class="btn" id="lvWB">Add</button></div><div class="lvchips" id="lvWs"></div></div>
         <div class="lvc"><div class="lvh"><span>Banned users</span></div><div class="lvrow"><input type="text" id="lvU" placeholder="tiktok username"><button class="btn" id="lvUB" style="color:var(--down)">Ban</button></div><div class="lvchips" id="lvUs"></div></div>
         <div class="lvc"><div class="lvh"><span>Effects</span></div><div class="lvfx" id="lvFx"></div></div>
@@ -1936,6 +1937,8 @@ function lvState(m) {
   $('#lvQn').textContent = m.queue.length;
   $('#lvQ').innerHTML = m.queue.map((q) => `<div class="lvi"><div class="g"><div class="u">${esc(q.name)} <span class="lvtag">${q.kind}${q.priority >= 8 ? ' · gifter' : ''}</span></div><div class="x">${esc(q.text || q.gift || '')}</div></div><button class="btn" data-lvrm="${q.id}">remove</button>${q.userId ? `<button class="btn" style="color:var(--down)" data-lvban="${esc(q.userId)}">ban</button>` : ''}</div>`).join('') || '<div style="color:var(--tx3);font-size:13px">Nobody in line. NPC passengers keep it moving.</div>';
   $('#lvBn').textContent = m.blocked.length;
+  $('#lvEars').textContent = m.ears ? 'listening' : 'off';
+  $('#lvH').innerHTML = (m.heard || []).map((h) => `<div class="lvi"><div class="g"><div class="u">${esc(h.who)} · ${lvAgo(h.t)}</div><div class="x">${esc(h.said)}</div></div><span class="lvtag ${h.verdict === 'ok' ? '' : 'bad'}">${esc(h.verdict)}</span></div>`).join('') || '<div style="color:var(--tx3);font-size:13px">Nothing said yet</div>';
   $('#lvB').innerHTML = m.blocked.map((b) => `<div class="lvi"><div class="g"><div class="u">${esc(b.user)} · ${lvAgo(b.t)}</div><div class="x">${esc(b.text)}</div></div><span class="lvtag bad">${esc(b.reason)}</span></div>`).join('') || '<div style="color:var(--tx3);font-size:13px">Nothing blocked yet</div>';
   const t = m.town || {};
   $('#lvS1').textContent = m.stats.received; $('#lvS2').textContent = m.stats.blocked; $('#lvS3').textContent = t.approved ?? 0; $('#lvS4').textContent = t.vetoed ?? 0; $('#lvS5').textContent = t.neighbors ?? 0; $('#lvS6').textContent = m.likes;
