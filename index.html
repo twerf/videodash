@@ -258,19 +258,6 @@ textarea{min-height:96px;resize:vertical}
 .bnav button{flex:1;border:0;background:none;color:var(--tx3);padding:10px 0 8px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;cursor:pointer}
 .bnav button svg{width:20px;height:20px}
 .bnav button.on{color:var(--tx)}
-.tnc{border:1px solid var(--line);border-radius:10px;background:var(--s1);margin-bottom:12px;overflow:hidden}
-.tnh{padding:12px 14px;display:flex;gap:10px;align-items:flex-start;cursor:pointer}
-.tnh .t{font-weight:600;line-height:1.3}.tnh .m{font-size:12px;color:var(--tx3);margin-top:3px}
-.tnst{font-size:11px;padding:2px 7px;border-radius:5px;border:1px solid var(--line2);color:var(--tx3);white-space:nowrap;margin-left:auto}
-.tnst.approved{color:var(--up);border-color:#4cc38a55}.tnst.fix{color:#e2b93b;border-color:#e2b93b55}.tnst.skip{text-decoration:line-through}
-.tnb{padding:0 14px 14px;display:none}.tnc.open .tnb{display:block}
-.tnb video{width:100%;max-width:360px;aspect-ratio:9/16;background:#000;border-radius:8px;display:block;margin:0 auto 10px}
-.tnb audio{width:100%;margin-bottom:10px}
-.tnl{font-size:13px;border-top:1px solid var(--line);padding:7px 0;display:grid;grid-template-columns:44px 1fr;gap:8px}
-.tnl .e{font-size:11px;color:var(--tx3)}.tnl .n{font-size:11.5px;color:var(--tx3);margin-top:2px}
-.tna{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.tna .btn{flex:1}
-.tnb textarea{width:100%;margin-top:8px;background:var(--s2);color:var(--tx);border:1px solid var(--line2);border-radius:8px;padding:8px;font:inherit;font-size:13px}
-.bnav{overflow-x:auto}.bnav button{min-width:44px}
 
 .bo{border:1px solid var(--line);border-radius:10px;background:var(--s1);padding:12px 14px;margin-top:8px;cursor:pointer}
 .bo .bh{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center}
@@ -1061,11 +1048,10 @@ const descOf = (q) => { const d = (q.description || '').trim(), t = parseTags(q.
 const capOf = (q) => q.caption || q.title || '';
 const whenFmt = (w) => w ? new Date(w).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
 const isSl = (q) => q.kind === 'slides' || q.kind === 'etsy';
-const kindOf = (q) => q.kind === 'etsy' ? 'etsy' : q.kind === 'slides' ? 'slides' : q.kind === 'convos' ? 'convos' : 'videos';
+const kindOf = (q) => q.kind === 'toons' ? 'toons' : q.kind === 'etsy' ? 'etsy' : q.kind === 'slides' ? 'slides' : q.kind === 'convos' ? 'convos' : 'videos';
 function renderQueue() {
   $$('#qKind button').forEach((b) => b.classList.toggle('on', b.dataset.k === QK));
   $('#newBtn').classList.toggle('hidden', QK !== 'videos');
-  if (QK === 'toons') { renderToons(); if (TN == null && TOKEN) loadToons(); return; }
   const Q = S.queue.filter((q) => kindOf(q) === QK);
   const n = (st) => Q.filter((q) => st === 'open' ? q.status !== 'posted' : q.status === st).length;
   $('#qChips').innerHTML = [['open', 'To post'], ['posted', 'Posted']].map(([k, l]) => `<button class="chip ${QF === k ? 'on' : ''}" data-q="${k}">${l} <span class="pl">${n(k)}</span></button>`).join('');
@@ -1081,7 +1067,7 @@ function renderQueue() {
         <span class="qwhen">${q.when ? whenFmt(q.when) : ''}</span><span class="chev">›</span></div>`;
     }).join('') + '</div></div>';
   }).join('');
-  $('#qList').innerHTML = html || `<div class="empty" style="margin-top:20px">${QF === 'posted' ? 'Nothing posted from the queue yet' : QK === 'slides' ? 'No slideshows waiting. New ones show up here automatically.' : QK === 'etsy' ? 'No Etsy slideshows waiting. New ones show up here automatically.' : QK === 'convos' ? 'No conversation videos waiting. New ones show up here automatically.' : 'Queue is empty. Tap + New to add a video.'}</div>`;
+  $('#qList').innerHTML = html || `<div class="empty" style="margin-top:20px">${QF === 'posted' ? 'Nothing posted from the queue yet' : QK === 'slides' ? 'No slideshows waiting. New ones show up here automatically.' : QK === 'etsy' ? 'No Etsy slideshows waiting. New ones show up here automatically.' : QK === 'convos' ? 'No conversation videos waiting. New ones show up here automatically.' : QK === 'toons' ? 'No toons waiting. New ones from the PC show up here automatically.' : 'Queue is empty. Tap + New to add a video.'}</div>`;
 }
 $('#qKind').onclick = (e) => { const b = e.target.closest('[data-k]'); if (b) { QK = b.dataset.k; localStorage.vd_qk = QK; renderQueue(); } };
 $('#qChips').onclick = (e) => { const c = e.target.closest('[data-q]'); if (c) { QF = c.dataset.q; renderQueue(); } };
@@ -1874,38 +1860,6 @@ document.addEventListener('click', (e) => {
 });
 $('#idQ').addEventListener('input', renderIdeas);
 
-// ---- Toons: StreamerToons packs pushed by the PC (toons.json + media-toon-* blobs) ----
-let TN = null, tnF = 'review';
-const TN_F = { review: 'To review', approved: 'Approved', fix: 'Needs fix', all: 'All' };
-const tnDur = (sc) => (sc || []).reduce((a, l) => a + Math.max(0, (l.end || 0) - (l.start || 0)), 0);
-async function loadToons() { try { TN = await getJson('toons.json', []); } catch (e) { toast('Toons: ' + e.message); } renderToons(); }
-function renderToons() {
-  const L = (TN || []).slice().sort((a, b) => String(b.created).localeCompare(String(a.created)));
-  const cnt = (k) => k === 'all' ? L.length : L.filter((t) => (t.status || 'review') === k).length;
-  if (QK !== 'toons') return;
-  $('#qChips').innerHTML = Object.entries(TN_F).map(([k, v]) => `<button class="chip ${k === tnF ? 'on' : ''}" data-tnf="${k}">${v} <span class="pl">${cnt(k)}</span></button>`).join('');
-  if (TN == null) { $('#qList').innerHTML = '<div class="empty" style="margin-top:20px">Loading toons…</div>'; return; }
-  const V = L.filter((t) => tnF === 'all' || (t.status || 'review') === tnF);
-  $('#qList').innerHTML = V.map((t) => `<div class="tnc" data-tn="${esc(t.id)}"><div class="tnh" data-tnopen="${esc(t.id)}"><div style="min-width:0"><div class="t">${esc(t.title || t.id)}</div><div class="m">@${esc(t.streamer || '')} · ${(t.script || []).length} lines · ${Math.round(tnDur(t.script))}s · ${ago(Date.parse(t.created))}</div></div><span class="tnst ${esc(t.status || 'review')}">${esc(t.status || 'review')}</span></div><div class="tnb"></div></div>`).join('') || '<div class="empty" style="margin-top:20px">No toons here. The PC adds new packs automatically.</div>';
-}
-async function openToon(id) {
-  const card = $(`.tnc[data-tn="${CSS.escape(id)}"]`), t = (TN || []).find((x) => x.id === id); if (!card || !t) return;
-  if (card.classList.toggle('open') === false) return;
-  const b = $('.tnb', card); if (b.dataset.done) return; b.dataset.done = 1;
-  b.innerHTML = `<video controls playsinline preload="metadata"></video><div class="dim" style="font-size:12px;margin-bottom:6px">Clean voice</div><audio controls preload="none"></audio>` +
-    (t.script || []).map((l) => `<div class="tnl"><div class="e">${esc(l.emotion || '')}<br>${(l.end - l.start).toFixed(1)}s</div><div>${esc(l.text)}${l.shot_note ? `<div class="n">${esc(l.shot_note)}</div>` : ''}</div></div>`).join('') +
-    `<textarea rows="2" placeholder="Fix note for the next run (optional)">${esc(t.note || '')}</textarea><div class="tna"><button class="btn pri" data-tnset="approved">Approve</button><button class="btn" data-tnset="fix">Needs fix</button><button class="btn" data-tnset="skip">Skip</button></div>`;
-  const f = t.files || {};
-  const load = async (sel, file, type) => { if (!file?.parts?.length) return; try { const bl = await videoBlob({ sha: file.parts.join(','), parts: file.parts, type }); $(sel, b).src = URL.createObjectURL(bl); } catch (e) { toast('Media failed: ' + e.message); } };
-  load('video', f.animatic, 'video/mp4'); load('audio', f.voice, 'audio/wav');
-}
-document.addEventListener('click', async (e) => {
-  const f = e.target.closest('[data-tnf]'); if (f) { tnF = f.dataset.tnf; renderToons(); return; }
-  const o = e.target.closest('[data-tnopen]'); if (o) { openToon(o.dataset.tnopen); return; }
-  const s = e.target.closest('[data-tnset]'); if (!s) return;
-  const card = s.closest('.tnc'), id = card.dataset.tn, st = s.dataset.tnset, note = $('textarea', card).value.trim();
-  try { TN = await mutate('toons.json', [], (cur) => { const x = cur.find((y) => y.id === id); if (x) { x.status = st; x.note = note; x.reviewed = new Date().toISOString(); } return cur; }, 'toons: ' + st + ' ' + id); toast(st === 'approved' ? 'Approved' : st === 'fix' ? 'Fix note saved' : 'Skipped'); renderToons(); } catch (err) { toast('Save failed: ' + err.message); }
-});
 function setView(v) {
   view = v; $$('#tabs button, #bnav button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
   $('#v-stats').classList.toggle('hidden', v !== 'stats'); $('#v-queue').classList.toggle('hidden', v !== 'queue'); $('#v-station').classList.toggle('hidden', v !== 'station'); $('#v-money').classList.toggle('hidden', v !== 'money'); if (v === 'money' && TOKEN) getJson('station.json', null).then((s) => { ST = s; renderMoney(); }).catch(() => {}); $('#v-city').classList.toggle('hidden', v !== 'city'); $('#v-todo').classList.toggle('hidden', v !== 'todo'); $('#v-court').classList.toggle('hidden', v !== 'court'); $('#v-ideas').classList.toggle('hidden', v !== 'ideas'); $('#v-live').classList.toggle('hidden', v !== 'live'); if (v === 'live') setTimeout(lvStart); if (v === 'ideas') { renderIdeas(); if (TOKEN) loadIdeas(); } if (v === 'court' && TOKEN) loadCourt(); $('#v-line').classList.toggle('hidden', v !== 'line'); if (v === 'line' && TOKEN) loadLine(); if (v === 'todo' && TOKEN) loadTodo(); if (v === 'station' && TOKEN) loadStation(); if (v === 'city' && TOKEN) loadCity();
