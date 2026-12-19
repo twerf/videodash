@@ -258,6 +258,20 @@ textarea{min-height:96px;resize:vertical}
 .bnav button{flex:1;border:0;background:none;color:var(--tx3);padding:10px 0 8px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;cursor:pointer}
 .bnav button svg{width:20px;height:20px}
 .bnav button.on{color:var(--tx)}
+.tnc{border:1px solid var(--line);border-radius:10px;background:var(--s1);margin-bottom:12px;overflow:hidden}
+.tnh{padding:12px 14px;display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.tnh .t{font-weight:600;line-height:1.3}.tnh .m{font-size:12px;color:var(--tx3);margin-top:3px}
+.tnst{font-size:11px;padding:2px 7px;border-radius:5px;border:1px solid var(--line2);color:var(--tx3);white-space:nowrap;margin-left:auto}
+.tnst.approved{color:var(--up);border-color:#4cc38a55}.tnst.fix{color:#e2b93b;border-color:#e2b93b55}.tnst.skip{text-decoration:line-through}
+.tnb{padding:0 14px 14px;display:none}.tnc.open .tnb{display:block}
+.tnb video{width:100%;max-width:360px;aspect-ratio:9/16;background:#000;border-radius:8px;display:block;margin:0 auto 10px}
+.tnb audio{width:100%;margin-bottom:10px}
+.tnl{font-size:13px;border-top:1px solid var(--line);padding:7px 0;display:grid;grid-template-columns:44px 1fr;gap:8px}
+.tnl .e{font-size:11px;color:var(--tx3)}.tnl .n{font-size:11.5px;color:var(--tx3);margin-top:2px}
+.tna{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.tna .btn{flex:1}
+.tnb textarea{width:100%;margin-top:8px;background:var(--s2);color:var(--tx);border:1px solid var(--line2);border-radius:8px;padding:8px;font:inherit;font-size:13px}
+.bnav{overflow-x:auto}.bnav button{min-width:44px}
+
 .bo{border:1px solid var(--line);border-radius:10px;background:var(--s1);padding:12px 14px;margin-top:8px;cursor:pointer}
 .bo .bh{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center}
 .bo .bh img,.bo .bh .thumbph{width:44px;height:58px;border-radius:6px;object-fit:cover}
@@ -420,7 +434,7 @@ textarea{min-height:96px;resize:vertical}
 <body>
 <div class="top"><div class="topin">
   <div class="brand">VideoDash</div>
-  <div class="tabs" id="tabs"><button data-v="stats" class="on">Stats</button><button data-v="queue">Queue</button><button data-v="station">Station</button><button data-v="city">City</button><button data-v="money">Money</button><button data-v="line">Assembly Line</button><button data-v="todo">To-do</button><button data-v="court">Court</button><button data-v="ideas">Ideas</button><button data-v="live">Livestream</button></div>
+  <div class="tabs" id="tabs"><button data-v="stats" class="on">Stats</button><button data-v="queue">Queue</button><button data-v="station">Station</button><button data-v="city">City</button><button data-v="money">Money</button><button data-v="line">Assembly Line</button><button data-v="todo">To-do</button><button data-v="court">Court</button><button data-v="ideas">Ideas</button><button data-v="toons">Toons</button><button data-v="live">Livestream</button></div>
   <div class="sp"></div>
   <span class="upd" id="upd"></span>
   <button class="ibtn" id="refreshBtn" title="Refresh stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button>
@@ -551,6 +565,11 @@ textarea{min-height:96px;resize:vertical}
     <input class="idq" id="idQ" placeholder="Search ideas">
     <div class="tbl" id="idX"></div>
   </section>
+  <section id="v-toons" class="hidden">
+    <div class="stline"><span class="dot on"></span><span id="tnLine">Streamer animation packs from the PC</span></div>
+    <div class="idf" id="tnF"></div>
+    <div id="tnX"></div>
+  </section>
   <section id="v-live" class="hidden">
     <div class="lvoff hidden" id="lvOff"><b>Stream server is off.</b><br>On the stream PC, double-click <b>Start AI Live</b> in Documents\AILive. This tab connects to it automatically.<br><span style="font-size:12.5px;color:var(--tx3)">Only works on the PC that runs the stream. If Opera asks to allow local network access, hit Allow.</span></div>
     <div class="lvpills" id="lvPills"></div>
@@ -593,6 +612,7 @@ textarea{min-height:96px;resize:vertical}
   <button data-v="court"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/></svg>Court</button>
   <button data-v="city"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 21h18M5 21V10h4v11M10 21V4h5v17M16 21v-8h3v8"/></svg>City</button>
 <button data-v="ideas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>Ideas</button>
+<button data-v="toons"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="7"/><circle cx="9.5" cy="9" r="1"/><circle cx="14.5" cy="9" r="1"/><path d="M9.5 13c1.5 1.2 3.5 1.2 5 0M9 17l-1 4M15 17l1 4"/></svg>Toons</button>
 <button data-v="live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>Live</button>
 </nav>
 <div class="sheet" id="stSheet"><div class="sheetin" id="stSheetIn"></div></div>
@@ -1858,9 +1878,41 @@ document.addEventListener('click', (e) => {
   const s = e.target.closest('[data-ids]'); if (s) { const st = idState(), n = s.dataset.ids; st[n] = ID_ST[(ID_ST.indexOf(st[n] || '') + 1) % 4]; localStorage.setItem('vd_ideas', JSON.stringify(st)); renderIdeas(); }
 });
 $('#idQ').addEventListener('input', renderIdeas);
+
+// ---- Toons: StreamerToons packs pushed by the PC (toons.json + media-toon-* blobs) ----
+let TN = null, tnF = 'review';
+const TN_F = { review: 'To review', approved: 'Approved', fix: 'Needs fix', all: 'All' };
+const tnDur = (sc) => (sc || []).reduce((a, l) => a + Math.max(0, (l.end || 0) - (l.start || 0)), 0);
+async function loadToons() { try { TN = await getJson('toons.json', []); } catch (e) { toast('Toons: ' + e.message); } renderToons(); }
+function renderToons() {
+  const L = (TN || []).slice().sort((a, b) => String(b.created).localeCompare(String(a.created)));
+  const cnt = (k) => k === 'all' ? L.length : L.filter((t) => (t.status || 'review') === k).length;
+  $('#tnF').innerHTML = Object.entries(TN_F).map(([k, v]) => `<button data-tnf="${k}" class="${k === tnF ? 'on' : ''}">${v} <span style="opacity:.6">${cnt(k)}</span></button>`).join('');
+  $('#tnLine').textContent = TN == null ? 'Loading…' : `${L.length} packs from the PC · ${cnt('review')} to review`;
+  const V = L.filter((t) => tnF === 'all' || (t.status || 'review') === tnF);
+  $('#tnX').innerHTML = V.map((t) => `<div class="tnc" data-tn="${esc(t.id)}"><div class="tnh" data-tnopen="${esc(t.id)}"><div style="min-width:0"><div class="t">${esc(t.title || t.id)}</div><div class="m">@${esc(t.streamer || '')} · ${(t.script || []).length} lines · ${Math.round(tnDur(t.script))}s · ${ago(Date.parse(t.created))}</div></div><span class="tnst ${esc(t.status || 'review')}">${esc(t.status || 'review')}</span></div><div class="tnb"></div></div>`).join('') || '<div class="tbl"><div class="tr dim">Nothing here</div></div>';
+}
+async function openToon(id) {
+  const card = $(`.tnc[data-tn="${CSS.escape(id)}"]`), t = (TN || []).find((x) => x.id === id); if (!card || !t) return;
+  if (card.classList.toggle('open') === false) return;
+  const b = $('.tnb', card); if (b.dataset.done) return; b.dataset.done = 1;
+  b.innerHTML = `<video controls playsinline preload="metadata"></video><div class="dim" style="font-size:12px;margin-bottom:6px">Clean voice</div><audio controls preload="none"></audio>` +
+    (t.script || []).map((l) => `<div class="tnl"><div class="e">${esc(l.emotion || '')}<br>${(l.end - l.start).toFixed(1)}s</div><div>${esc(l.text)}${l.shot_note ? `<div class="n">${esc(l.shot_note)}</div>` : ''}</div></div>`).join('') +
+    `<textarea rows="2" placeholder="Fix note for the next run (optional)">${esc(t.note || '')}</textarea><div class="tna"><button class="btn pri" data-tnset="approved">Approve</button><button class="btn" data-tnset="fix">Needs fix</button><button class="btn" data-tnset="skip">Skip</button></div>`;
+  const f = t.files || {};
+  const load = async (sel, file, type) => { if (!file?.parts?.length) return; try { const bl = await videoBlob({ sha: file.parts.join(','), parts: file.parts, type }); $(sel, b).src = URL.createObjectURL(bl); } catch (e) { toast('Media failed: ' + e.message); } };
+  load('video', f.animatic, 'video/mp4'); load('audio', f.voice, 'audio/wav');
+}
+document.addEventListener('click', async (e) => {
+  const f = e.target.closest('[data-tnf]'); if (f) { tnF = f.dataset.tnf; renderToons(); return; }
+  const o = e.target.closest('[data-tnopen]'); if (o) { openToon(o.dataset.tnopen); return; }
+  const s = e.target.closest('[data-tnset]'); if (!s) return;
+  const card = s.closest('.tnc'), id = card.dataset.tn, st = s.dataset.tnset, note = $('textarea', card).value.trim();
+  try { TN = await mutate('toons.json', [], (cur) => { const x = cur.find((y) => y.id === id); if (x) { x.status = st; x.note = note; x.reviewed = new Date().toISOString(); } return cur; }, 'toons: ' + st + ' ' + id); toast(st === 'approved' ? 'Approved' : st === 'fix' ? 'Fix note saved' : 'Skipped'); renderToons(); } catch (err) { toast('Save failed: ' + err.message); }
+});
 function setView(v) {
   view = v; $$('#tabs button, #bnav button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
-  $('#v-stats').classList.toggle('hidden', v !== 'stats'); $('#v-queue').classList.toggle('hidden', v !== 'queue'); $('#v-station').classList.toggle('hidden', v !== 'station'); $('#v-money').classList.toggle('hidden', v !== 'money'); if (v === 'money' && TOKEN) getJson('station.json', null).then((s) => { ST = s; renderMoney(); }).catch(() => {}); $('#v-city').classList.toggle('hidden', v !== 'city'); $('#v-todo').classList.toggle('hidden', v !== 'todo'); $('#v-court').classList.toggle('hidden', v !== 'court'); $('#v-ideas').classList.toggle('hidden', v !== 'ideas'); $('#v-live').classList.toggle('hidden', v !== 'live'); if (v === 'live') setTimeout(lvStart); if (v === 'ideas') { renderIdeas(); if (TOKEN) loadIdeas(); } if (v === 'court' && TOKEN) loadCourt(); $('#v-line').classList.toggle('hidden', v !== 'line'); if (v === 'line' && TOKEN) loadLine(); if (v === 'todo' && TOKEN) loadTodo(); if (v === 'station' && TOKEN) loadStation(); if (v === 'city' && TOKEN) loadCity();
+  $('#v-stats').classList.toggle('hidden', v !== 'stats'); $('#v-queue').classList.toggle('hidden', v !== 'queue'); $('#v-station').classList.toggle('hidden', v !== 'station'); $('#v-money').classList.toggle('hidden', v !== 'money'); if (v === 'money' && TOKEN) getJson('station.json', null).then((s) => { ST = s; renderMoney(); }).catch(() => {}); $('#v-city').classList.toggle('hidden', v !== 'city'); $('#v-todo').classList.toggle('hidden', v !== 'todo'); $('#v-court').classList.toggle('hidden', v !== 'court'); $('#v-ideas').classList.toggle('hidden', v !== 'ideas'); $('#v-live').classList.toggle('hidden', v !== 'live'); $('#v-toons').classList.toggle('hidden', v !== 'toons'); if (v === 'toons') { renderToons(); if (TOKEN) loadToons(); } if (v === 'live') setTimeout(lvStart); if (v === 'ideas') { renderIdeas(); if (TOKEN) loadIdeas(); } if (v === 'court' && TOKEN) loadCourt(); $('#v-line').classList.toggle('hidden', v !== 'line'); if (v === 'line' && TOKEN) loadLine(); if (v === 'todo' && TOKEN) loadTodo(); if (v === 'station' && TOKEN) loadStation(); if (v === 'city' && TOKEN) loadCity();
   history.replaceState(null, '', '#' + v); if (v === 'stats' && S) drawChart(); scrollTo({ top: 0 });
 }
 $$('#tabs button, #bnav button').forEach((b) => b.onclick = () => setView(b.dataset.v));
@@ -1889,6 +1941,7 @@ if (location.hash === '#todo') setView('todo');
 if (location.hash === '#court') setView('court');
 if (location.hash === '#ideas') setView('ideas');
 if (location.hash === '#live') setView('live');
+if (location.hash === '#toons') setView('toons');
 if (location.hash === '#line') setView('line');
 setSS(SS);
 if (TOKEN) load(); else logout();
