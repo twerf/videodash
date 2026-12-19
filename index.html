@@ -160,6 +160,13 @@ canvas{display:block;width:100%}
 .vload.hasimg img{width:100%;max-height:46vh;object-fit:contain;display:block;background:#000}
 .vload .play{position:absolute;inset:auto 0 0 0;padding:10px;background:linear-gradient(transparent,rgba(0,0,0,.75));color:#fff;font-size:13px;text-align:center}
 .qrow:hover{background:var(--s2)}
+.vtag{display:inline-block;font-size:11px;font-weight:600;padding:1px 6px;border-radius:6px;background:var(--s2);color:var(--mute,#8a8f98);margin-right:4px;vertical-align:1px}
+.vtag.new{background:#1f6f3f;color:#d6ffe4}
+details.vold>summary{cursor:pointer;padding:10px 14px;font-size:13px;list-style:none}
+details.vold>summary::-webkit-details-marker{display:none}
+details.vold>summary::before{content:'▸ ';}
+details.vold[open]>summary::before{content:'▾ ';}
+details.vold .qrow{opacity:.72}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--tx3)}
 .dot.ready{background:var(--up)} .dot.draft{background:var(--tx3)} .dot.posted{background:#3a3d44}
 .qt{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1056,6 +1063,35 @@ function renderQueue() {
   const n = (st) => Q.filter((q) => st === 'open' ? q.status !== 'posted' : q.status === st).length;
   $('#qChips').innerHTML = [['open', 'To post'], ['posted', 'Posted']].map(([k, l]) => `<button class="chip ${QF === k ? 'on' : ''}" data-q="${k}">${l} <span class="pl">${n(k)}</span></button>`).join('');
   const groups = QF === 'posted' ? [['posted', 'Posted']] : [['ready', 'Ready to post'], ['draft', 'Drafts']];
+  const qrow = (q, st, tag) => {
+      const done = Object.keys(q.postedTo || {}).length, tot = (q.accounts || []).length;
+      return `<div class="tr qrow" data-id="${q.id}"><div class="cov">${thOf(q) ? `<img src="${thOf(q)}" alt="">` : ''}<span class="dot ${q.status}"></span></div>
+        <div style="min-width:0"><div class="qt">${tag ? `<span class="vtag${q.latest ? ' new' : ''}">${tag}</span> ` : ''}${esc(capOf(q) || (q.description || '').split('\n')[0]) || `<span class="dim">${q.autofill === 'pending' ? 'New video' : 'Untitled'}</span>`}</div>
+        <div class="qm">${q.autofill === 'pending' ? '<span class="pending">Writing caption… · </span>' : ''}${(q.autofill || '').startsWith('failed') ? '<span class="down">Caption failed · </span>' : ''}${isSl(q) ? `${q.slides.length} slides${q.sound ? ' · ♪ ' + esc(q.sound) : ''}` : `${(q.accounts || []).map((id) => '@' + esc(acct(id).handle)).join(', ') || 'no accounts picked'}${tot && st !== 'posted' && done ? ` · ${done}/${tot} posted` : ''}${q.file ? '' : ' · no video'}`}</div></div>
+        <span class="qwhen">${q.when ? whenFmt(q.when) : ''}</span><span class="chev">›</span></div>`;
+  };
+  if (QK === 'convos' && QF !== 'posted') {   // one card per story: newest version on top, older versions folded underneath
+    const open = Q.filter((q) => q.status !== 'posted');
+    const by = {};
+    open.forEach((q) => { const k = q.series || 'other'; (by[k] = by[k] || []).push(q); });
+    const keys = Object.keys(by).sort((a, b) => {
+      const rank = (k) => k.startsWith('old') ? 2 : k === 'other' ? 1 : 0;
+      return rank(a) - rank(b) || Math.max(...by[b].map((q) => q.created || 0)) - Math.max(...by[a].map((q) => q.created || 0));
+    });
+    const html = keys.map((k) => {
+      const items = by[k].sort((a, b) => (b.ver || 0) - (a.ver || 0) || (b.created || 0) - (a.created || 0));
+      const label = items[0].seriesLabel || 'Other';
+      const old = k.startsWith('old');
+      const top = old ? [] : items.slice(0, 1), rest = old ? items : items.slice(1);
+      return `<div class="qgroup"><div class="sech"><h2>${esc(label)}</h2><span class="dim num">${items.length} ${items.length === 1 ? 'video' : 'versions'}</span></div><div class="tbl">`
+        + top.map((q) => qrow(q, q.status, q.ver ? `v${q.ver} · latest` : '')).join('')
+        + (rest.length ? `<details class="vold"${old ? '' : ''}><summary class="dim">${old ? `Show ${rest.length} videos` : `Older versions (${rest.length})`}</summary>`
+          + rest.map((q) => qrow(q, q.status, q.ver && !old ? `v${q.ver}` : '')).join('') + '</details>' : '')
+        + '</div></div>';
+    }).join('');
+    $('#qList').innerHTML = html || `<div class="empty" style="margin-top:20px">No conversation videos waiting. New ones show up here automatically.</div>`;
+    return;
+  }
   const html = groups.map(([st, label]) => {
     const items = Q.filter((q) => q.status === st).sort((a, b) => st === 'posted' ? (b.updated || 0) - (a.updated || 0) : (a.when || '9').localeCompare(b.when || '9'));
     if (!items.length) return '';
