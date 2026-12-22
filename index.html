@@ -559,7 +559,7 @@ textarea{min-height:96px;resize:vertical}
   </section>
 
   <section id="v-queue" class="hidden">
-    <div class="qkind" id="qKind"><button data-k="videos">Videos</button><button data-k="etsy">Etsy</button><button data-k="convos">Conversations</button><button data-k="toons">Toons</button><button data-k="history">Dark history</button><button data-k="edits">Edits</button><button data-k="other" class="hidden">Other</button></div>
+    <div class="qkind" id="qKind"><button data-k="videos">Videos</button><button data-k="etsy">Etsy</button><button data-k="convos">Conversations</button><button data-k="toons">Toons</button><button data-k="history">Dark history</button><button data-k="edits">Edits</button><button data-k="stories">Stories</button><button data-k="other" class="hidden">Other</button></div>
     <div class="qbar"><div class="chips" id="qChips" style="flex:1;margin-right:0"></div><button class="btn pri" id="newBtn">+ New</button></div>
     <div id="qList"></div>
   </section>
@@ -1074,7 +1074,7 @@ const isSl = (q) => q.kind === 'slides' || q.kind === 'etsy';
 const CORE_ACCTS = ['tt-coreporates', 'tt-incoreporate', 'yt-coreporate'];
 // Videos tab = only @coreporates / @incoreporate; every other channel gets its own tab
 const kindOf = (q) => {
-  if (['toons', 'edits', 'etsy', 'slides', 'convos'].includes(q.kind)) return q.kind;
+  if (['toons', 'edits', 'etsy', 'slides', 'convos', 'stories'].includes(q.kind)) return q.kind;
   const ac = q.accounts || [];
   if (ac.includes('tt-whyyoubought')) return 'etsy';
   if (ac.includes('tt-darkerhistory')) return 'history';
@@ -1128,7 +1128,7 @@ function renderQueue() {
         <span class="qwhen">${q.when ? whenFmt(q.when) : ''}</span><span class="chev">›</span></div>`;
     }).join('') + '</div></div>';
   }).join('');
-  $('#qList').innerHTML = html || `<div class="empty" style="margin-top:20px">${QF === 'posted' ? 'Nothing posted from the queue yet' : QK === 'slides' ? 'No slideshows waiting. New ones show up here automatically.' : QK === 'etsy' ? 'No Etsy slideshows waiting. New ones show up here automatically.' : QK === 'convos' ? 'No conversation videos waiting. New ones show up here automatically.' : QK === 'toons' ? 'No toons waiting. New ones from the PC show up here automatically.' : QK === 'edits' ? 'No edits waiting. New stream edits from the PC show up here.' : 'Queue is empty. Tap + New to add a video.'}</div>`;
+  $('#qList').innerHTML = html || `<div class="empty" style="margin-top:20px">${QF === 'posted' ? 'Nothing posted from the queue yet' : QK === 'slides' ? 'No slideshows waiting. New ones show up here automatically.' : QK === 'etsy' ? 'No Etsy slideshows waiting. New ones show up here automatically.' : QK === 'convos' ? 'No conversation videos waiting. New ones show up here automatically.' : QK === 'stories' ? 'No stories waiting. New BashStories videos show up here automatically.' : QK === 'toons' ? 'No toons waiting. New ones from the PC show up here automatically.' : QK === 'edits' ? 'No edits waiting. New stream edits from the PC show up here.' : 'Queue is empty. Tap + New to add a video.'}</div>`;
 }
 $('#qKind').onclick = (e) => { const b = e.target.closest('[data-k]'); if (b) { QK = b.dataset.k; localStorage.vd_qk = QK; renderQueue(); } };
 $('#qChips').onclick = (e) => { const c = e.target.closest('[data-q]'); if (c) { QF = c.dataset.q; renderQueue(); } };
