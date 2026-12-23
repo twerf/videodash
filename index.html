@@ -116,8 +116,9 @@ canvas{display:block;width:100%}
 
 /* queue */
 .qbar{display:flex;gap:8px;align-items:center}
-.qkind{display:flex;gap:0;margin:0 0 12px;border:1px solid var(--line2);border-radius:9px;padding:3px;background:var(--s1)}
-.qkind button{flex:1;font:inherit;font-size:13.5px;font-weight:500;padding:7px 10px;border:0;border-radius:7px;background:transparent;color:var(--tx2);cursor:pointer}
+.qkind{display:flex;gap:0;margin:0 0 12px;border:1px solid var(--line2);border-radius:9px;padding:3px;background:var(--s1);max-width:100%;min-width:0;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.qkind::-webkit-scrollbar{display:none}
+.qkind button{flex:1 0 auto;white-space:nowrap;font:inherit;font-size:13.5px;font-weight:500;padding:7px 10px;border:0;border-radius:7px;background:transparent;color:var(--tx2);cursor:pointer}
 .qkind button.on{background:var(--s2);color:var(--tx);box-shadow:0 0 0 1px var(--line2)}
 .sstrip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:4px -4px 0;padding:4px;scrollbar-width:none}
 .sstrip::-webkit-scrollbar{display:none}
