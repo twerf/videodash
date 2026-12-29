@@ -21,32 +21,30 @@ sub('content="#0c0d0f"', 'content="#3a1d78"')
 sub('content="black">', 'content="black-translucent">')
 sub('</style>', open(R + '/src/flight.css').read() + '</style>')
 
-scene = lambda i, inner: f'<div class="scene" id="{i}"><div class="stick">{inner}</div></div>\n'
-skip = lambda t, l: f'<button class="skip" data-jump="{t}">{l}</button>'
+scene = lambda i, inner: f'<div class="scene" id="{i}">{inner}</div>\n'
+nx = lambda r: ''.join(f'<button class="nx" data-row="{r}" data-by="{d}" aria-label="{l}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="{p}"/></svg></button>' for d, l, p in [(-1, 'Back', 'M15 5l-7 7 7 7'), (1, 'More', 'M9 5l7 7-7 7')])
 hidden = ''.join(re.search(r'  <section id="%s".*?\n  </section>\n' % i, s, re.S).group(0) for i in ['v-money', 'v-court', 'v-overseer', 'v-todo', 'v-station', 'v-city', 'v-live'])
 main = f'''<canvas id="sky" aria-hidden="true"></canvas>
-<div id="mid" aria-hidden="true"><canvas id="mChart"></canvas><div id="mNum"></div><div id="mName"></div></div>
 <canvas id="gl" aria-hidden="true"></canvas>
 <main>
 <section aria-label="Stats">
-{scene('sLaunch', '<h1 class="vh" id="h1">VideoDash</h1><div id="launchTxt"><div class="a" id="lSub"></div><div class="b" id="lDay"></div></div><div id="count" aria-hidden="true"></div>' + skip('tStats', 'Skip to the numbers'))}
-{scene('sClimb', '<div class="hud"><div id="cDate"></div><div id="cNum"></div></div><div id="cBest"></div>' + skip('tStats', 'Skip to the numbers'))}
-{scene('sCrew', '<div id="crewInfo"></div><div id="crewDots" aria-hidden="true"></div>' + skip('sHits', 'Skip to top videos'))}
-{scene('sHits', '<div id="tunnel"></div><div class="shead">Your biggest videos</div>' + skip('tStats', 'Skip to the numbers'))}
+{scene('sHero', '<h1 class="vh" id="h1">VideoDash</h1><div id="mNum" aria-hidden="true"></div><div id="lSub"></div><div id="hero4"></div>')}
+{scene('sGraph', '<div class="ghead"><div><div id="cDate"></div><div id="cNum"></div></div><div id="cBest"></div></div><canvas id="mChart" role="img" aria-label="Total views over time"></canvas>')}
+{scene('sCrew', '<h2 class="t">Your channels</h2><div id="crew"></div>')}
+{scene('sHits', '<div class="rhead"><h2 class="t" style="margin-bottom:0">Your biggest videos</h2>' + nx('hits') + '</div><div class="row" id="hits"></div>')}
 <div class="tools" id="tStats"><h2 class="big">All the numbers</h2>{section('v-stats')}</div>
 </section>
 <section aria-label="Queue">
-{scene('sQueue', '<div class="wbox"><h2 class="word">Queue</h2></div><div class="lead"><b id="qBig"></b><span id="qSub"></span></div><div id="wheel"></div>' + skip('tQueue', 'Open the full list'))}
-<div class="tools" id="tQueue"><h2 class="big">Everything in line</h2>{section('v-queue')}</div>
+{scene('sQueue', '<div class="rhead"><h2 class="word">Queue</h2>' + nx('wheel') + '</div><div class="lead"><b id="qBig"></b><span id="qSub"></span></div><div class="row" id="wheel"></div>')}
+<div class="tools" id="tQueue">{section('v-queue')}</div>
 </section>
 <section aria-label="Apps">
-{scene('sApps', '<div class="wbox"><h2 class="word">Apps</h2></div><div class="lead"><b id="aBig"></b><span id="aSub"></span></div>').replace('class="scene"', 'class="scene short"')}
+{scene('sApps', '<h2 class="word">Apps</h2><div class="lead"><b id="aBig"></b><span id="aSub"></span></div>')}
 <div class="tools" id="tApps">{section('v-line')}</div>
 </section>
 <section aria-label="Ideas">
-{scene('sIdeas', '<canvas id="stars" role="img" aria-label="Every saved idea as a star, grouped by topic. The full list is below."></canvas><div class="wbox"><h2 class="word">Ideas</h2></div><div class="lead"><b id="iBig"></b><span id="iSub"></span></div><div id="iCard"></div>' + skip('tIdeas', 'Open the full list'))}
-<div class="tools" id="tIdeas"><h2 class="big">Add one, or dig through them</h2>{section('v-ideas')}</div>
-{scene('sEnd', '<div class="t">That is everything.</div><button class="btn pri" data-jump="sLaunch">Fly it again</button>')}
+{scene('sIdeas', '<h2 class="word">Ideas</h2><div class="lead"><b id="iBig"></b><span id="iSub"></span></div><canvas id="stars" role="img" aria-label="Every saved idea as a star, grouped by topic. The full list is below."></canvas><div id="iCard"></div>')}
+<div class="tools" id="tIdeas">{section('v-ideas')}</div>
 </section>
 </main>
 <div hidden>{hidden}</div>
@@ -67,6 +65,10 @@ sub("function renderLine() {", "const alSee = new IntersectionObserver((es) => e
 sub("const y = window.scrollY; _rl();", "const y = window.scrollY; _rl(); window.Story?.line();")
 sub("function renderIdeas() {", "function renderIdeas() { queueMicrotask(() => window.Story?.ideas());")
 i = s.index('function renderQueue() {'); s = s[:i] + "function renderQueue() { queueMicrotask(() => window.Story?.queue());" + s[i + len('function renderQueue() {'):]
+# only Videos and Conversations (Matthew, Dec 29 2026); other queue items stay in queue.json but are not shown
+i = s.index('id="qKind">') + len('id="qKind">'); j = s.index('</div>', i)
+s = s[:i] + '<button data-k="videos">Videos</button><button data-k="convos">Conversations</button>' + s[j:]
+sub("QK = (['other', 'slides'].includes(localStorage.vd_qk) ? 'videos' : localStorage.vd_qk) || 'videos'", "QK = localStorage.vd_qk === 'convos' ? 'convos' : 'videos'")
 # long lists fold so the flight keeps moving
 i = s.index("$('#boX').innerHTML = hot.map((b) => {"); j = s.index("}).join('') + (watch.length", i)
 s = s[:i] + "const boCards = hot.map((b) => {" + s[i + len("$('#boX').innerHTML = hot.map((b) => {"):j] + "});\n  $('#boX').innerHTML = boCards.slice(0, 3).join('') + (boCards.length > 3 ? `<details class=\"fold\"><summary>Show ${boCards.length - 3} more breakouts</summary>${boCards.slice(3).join('')}</details>` : '') + (watch.length" + s[j + len("}).join('') + (watch.length"):]

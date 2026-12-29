@@ -3,9 +3,8 @@
 import {
   WebGLRenderer, Scene, PerspectiveCamera, OrthographicCamera, Mesh, PlaneGeometry, ShaderMaterial, Color, Vector2,
   Group, LatheGeometry, MeshStandardMaterial, MeshBasicMaterial, ConeGeometry, CylinderGeometry, TorusGeometry, CircleGeometry,
-  Shape, ExtrudeGeometry, ShapeGeometry, SphereGeometry, IcosahedronGeometry, BoxGeometry, InstancedMesh, Object3D,
-  HemisphereLight, DirectionalLight, PointLight, CanvasTexture, SRGBColorSpace, LineSegments, BufferGeometry, Float32BufferAttribute,
-  LineBasicMaterial, RingGeometry, DoubleSide, AdditiveBlending,
+  Shape, ExtrudeGeometry, ShapeGeometry, IcosahedronGeometry, BoxGeometry, InstancedMesh, Object3D,
+  HemisphereLight, DirectionalLight, PointLight, DoubleSide,
 } from 'three';
 
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -68,18 +67,16 @@ function buildRocket() {
   return { g, body, flames, glow };
 }
 
-function planetTexture(hex, seed, moon) {
+export function planetArt(hex, seed) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d'), r = rng(seed * 7919 + 13), base = new Color(hex), hsl = {}; base.getHSL(hsl);
   const tone = (dl, dh = 0) => '#' + new Color().setHSL((hsl.h + dh + 1) % 1, clamp(hsl.s * 1.05), clamp(hsl.l + dl, .08, .94)).getHexString();
   x.fillStyle = tone(-.04); x.fillRect(0, 0, 512, 256);
-  if (moon) {
-    for (let i = 0; i < 70; i++) { const px = r() * 512, py = 20 + r() * 216, s = 3 + r() * r() * 26; x.fillStyle = tone(-.12); x.beginPath(); x.ellipse(px, py, s, s * .8, 0, 0, 7); x.fill(); x.fillStyle = tone(.05); x.beginPath(); x.ellipse(px + s * .14, py + s * .14, s * .8, s * .62, 0, 0, 7); x.fill(); }
-  } else {
+  {
     let y = 0;
     while (y < 256) { const h = 8 + r() * 30, a = 2 + r() * 7, f = 1 + Math.floor(r() * 3), ph = r() * 7; x.fillStyle = tone(-.2 + r() * .34, (r() - .5) * .09); x.beginPath(); x.moveTo(0, 256); for (let i = 0; i <= 512; i += 8) x.lineTo(i, y + Math.sin(i / 512 * Math.PI * 2 * f + ph) * a); x.lineTo(512, 256); x.fill(); y += h; }
     for (let i = 0; i < 5; i++) { x.fillStyle = tone(.16, .03); x.globalAlpha = .75; x.beginPath(); x.ellipse(60 + r() * 390, 50 + r() * 156, 10 + r() * 26, 4 + r() * 9, 0, 0, 7); x.fill(); } x.globalAlpha = 1;
   }
-  const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = 4; return t;
+  return c.toDataURL('image/jpeg', .85);
 }
 
 export function createWorld(skyCanvas, glCanvas) {
@@ -110,7 +107,7 @@ export function createWorld(skyCanvas, glCanvas) {
 
   // --- clouds: puffs at fixed heights the rocket climbs past
   const cc = new Color(), o = new Object3D(), q = rng(77), puffs = [];
-  for (let i = 0; i < 24; i++) { const side = i % 2 ? 1 : -1, x = side * (2.2 + q() * 8.5), y = 9 + i * 2.35 + q() * 2, z = -7 + q() * 9.5, s = .7 + q() * 1.1; for (let k = 0; k < 5; k++) puffs.push([x + (side < 0 ? -1 : 0) + (k - 2) * .85 * s, y + (k === 2 ? .35 : k % 2 ? .12 : -.05) * s, z + q() * .5, s * (k === 2 ? 1.05 : k % 2 ? .82 : .52)]); }
+  for (let i = 0; i < 6; i++) { const side = i % 2 ? 1 : -1, x = side * (2.2 + q() * 8.5), y = 9 + i * 2.35 + q() * 2, z = -7 + q() * 9.5, s = .7 + q() * 1.1; for (let k = 0; k < 5; k++) puffs.push([x + (side < 0 ? -1 : 0) + (k - 2) * .85 * s, y + (k === 2 ? .35 : k % 2 ? .12 : -.05) * s, z + q() * .5, s * (k === 2 ? 1.05 : k % 2 ? .82 : .52)]); }
   const clouds = new InstancedMesh(new IcosahedronGeometry(1, 3), new MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0x8f7bd9, emissiveIntensity: .2 }), puffs.length); clouds.frustumCulled = false; scene.add(clouds);
   puffs.forEach((p, i) => { o.position.set(p[0], p[1], p[2]); o.scale.set(p[3], p[3] * .72, p[3]); o.updateMatrix(); clouds.setMatrixAt(i, o.matrix); clouds.setColorAt(i, cc.set(p[0] < 0 ? 0x5f86f2 : 0xffffff)); }); // left side stays blue so the counter reads over it
 
@@ -119,13 +116,7 @@ export function createWorld(skyCanvas, glCanvas) {
   const S = Array.from({ length: NS }, () => ({ l: 0, m: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 0 })); let si = 0, acc = 0;
   const emit = (x, y, z, vx, vy, vz, s, m) => Object.assign(S[si = (si + 1) % NS], { l: m, m, x, y, z, vx, vy, vz, s });
 
-  // --- rocket, planets, warp lines, moon
   const rk = buildRocket(); scene.add(rk.g);
-  const planets = new Group(); scene.add(planets); let PL = [];
-  const warpN = phone ? 160 : 320, wp = new Float32Array(warpN * 6), wr = rng(5), wd = Array.from({ length: warpN }, () => { const a = wr() * 6.283, d = 3.4 + wr() * 13; return [Math.cos(a) * d, Math.sin(a) * d, wr() * 90, 1 + wr() * 3]; });
-  const wg = new BufferGeometry(); wg.setAttribute('position', new Float32BufferAttribute(wp, 3)); const wm = new LineBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false });
-  const warp = new LineSegments(wg, wm); warp.frustumCulled = false; scene.add(warp);
-  const moon = new Mesh(new SphereGeometry(16, 64, 48), new MeshStandardMaterial({ map: planetTexture(0xc9b8f5, 3, true), roughness: 1 })); scene.add(moon);
 
   let w = 1, h = 1, asp = 1;
   const px = () => VH / h;
@@ -134,22 +125,14 @@ export function createWorld(skyCanvas, glCanvas) {
   return {
     low() { skyR.setPixelRatio(.75); r.setPixelRatio(1); this.size(); },
     size() { w = innerWidth; h = innerHeight; asp = w / h; skyR.setSize(w, h, false); r.setSize(w, h, false); cam.aspect = asp; cam.updateProjectionMatrix(); U.uR.value.set(w, h); },
-    planetX: (i, pos) => (i - pos) * Math.max(VH * asp * .62, 7.5),
-    setPlanets(list) {
-      planets.clear(); PL = list.map((a, i) => {
-        const g = new Group(), m = new Mesh(new SphereGeometry(1, 48, 36), new MeshStandardMaterial({ map: planetTexture(a.color, i + 2), roughness: .85 })); g.add(m); g.rotation.z = .28;
-        if (a.ring) { const ring = new Mesh(new RingGeometry(1.35, 1.95, 72), new MeshBasicMaterial({ color: 0xffe3a8, side: DoubleSide, transparent: true, opacity: .75 })); ring.rotation.x = 1.25; g.add(ring); }
-        planets.add(g); return { g, m, size: a.size };
-      });
-    },
     burst(n = 26) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28; emit(cur.x, cur.y - 1, 0, Math.cos(a) * 3, Math.sin(a) * 3, Math.random() * 2, .3 + Math.random() * .4, .9); } },
     frame(st, t, dt) {
       const k = px(), wx = (x) => (x - w / 2) * k, wy = (y) => (h / 2 - y) * k;
       U.uA.value.copy(st.sky[0]); U.uB.value.copy(st.sky[1]); U.uC.value.copy(st.sky[2]); U.uStars.value = st.stars; U.uNeb.value = st.neb; U.uSun.value = st.sun; U.uT.value = t; U.uY.value = st.depth;
       skyR.render(skyS, skyC);
 
-      ground.visible = st.travel < 16; ground.position.y = -st.travel * .9; for (const a of arms) a.rotation.y = -st.arms * 1.7;
-      clouds.visible = st.travel > .2 && st.travel < 74; clouds.position.y = -st.travel;
+      ground.visible = st.travel < 16; ground.position.set(st.padX, st.padY - st.travel, 0); for (const a of arms) a.rotation.y = -st.arms * 1.7;
+      clouds.visible = st.clouds; clouds.position.y = -st.travel;
       hemi.intensity = lerp(1.9, 1.15, st.space); back.intensity = lerp(1.2, 3, st.space);
 
       // rocket eases toward where the story wants it
@@ -164,16 +147,9 @@ export function createWorld(skyCanvas, glCanvas) {
       // smoke: billows off the pad, then a trail behind the engine
       acc += dt * (st.pad > .02 ? 70 * st.pad : st.trail * 34); const sc = cur.s;
       const ex = cur.x + Math.sin(cur.rz) * 1.7 * sc, ey = cur.y - Math.cos(cur.rz) * 1.7 * sc;
-      while (acc > 1) { acc--; if (st.pad > .02) { const d = Math.random() < .5 ? -1 : 1; emit(d * .3, -4.75 - st.travel * .9, .7 + Math.random(), d * (2 + Math.random() * 5.5), .3 + Math.random() * 1.1, Math.random() * 1.5, .3 + Math.random() * .55, 1.7); } else emit(ex, ey, -.2, Math.sin(cur.rz) * 3 + (Math.random() - .5) * .7, -Math.cos(cur.rz) * 3 + (Math.random() - .5) * .7, 0, (.12 + Math.random() * .2) * sc * 1.3, .8); }
+      while (acc > 1) { acc--; if (st.pad > .02) { const d = Math.random() < .5 ? -1 : 1; emit(st.padX + d * .3, st.padY - 4.75 - st.travel, .7 + Math.random(), d * (2 + Math.random() * 5.5), .3 + Math.random() * 1.1, Math.random() * 1.5, .3 + Math.random() * .55, 1.7); } else emit(ex, ey, -.2, Math.sin(cur.rz) * 3 + (Math.random() - .5) * .7, -Math.cos(cur.rz) * 3 + (Math.random() - .5) * .7, 0, (.12 + Math.random() * .2) * sc * 1.3, .8); }
       S.forEach((p, i) => { if (p.l > 0) { p.l -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vx *= 1 - dt * 1.4; } const a = clamp(p.l / p.m), z = p.l > 0 ? p.s * Math.sin(Math.sqrt(1 - a) * Math.PI * .5 + .35) * Math.min(1, a * 3) * 1.3 : 0; o.position.set(p.x, p.y, p.z); o.scale.setScalar(Math.max(z, .0001)); o.updateMatrix(); smoke.setMatrixAt(i, o.matrix); }); smoke.instanceMatrix.needsUpdate = true;
 
-      planets.visible = st.crew > -.9 && st.crewOn > .001;
-      if (planets.visible) PL.forEach((p, i) => { const s = p.size * Math.min(1, asp * 1.25 + .1); p.g.position.set(this.planetX(i, st.crew) + (asp > 1 ? asp * 1.9 : 0), (asp > 1 ? .3 : 1.5) + (1 - st.crewOn) * -13, -1.5); p.g.scale.setScalar(s); p.m.rotation.y = t * .14 + i; });
-
-      wm.opacity = st.warp * .75; warp.visible = st.warp > .01;
-      if (warp.visible) { wd.forEach((d, i) => { const z = ((d[2] + st.warpZ * 60 + t * 9) % 90) - 72, j = i * 6; wp[j] = wp[j + 3] = d[0]; wp[j + 1] = wp[j + 4] = d[1]; wp[j + 2] = z; wp[j + 5] = z - d[3] * (1 + st.vel * 5); }); wg.attributes.position.array.set(wp); wg.attributes.position.needsUpdate = true; }
-
-      moon.visible = st.moon > .001; moon.position.set(0, -VH / 2 - 16 + st.moon * 3.1, -3); moon.rotation.y = .4 + st.moon * .25; moon.rotation.x = .5;
       r.render(scene, cam);
     },
   };
