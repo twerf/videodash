@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>VideoDash</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="theme-color" content="#0c0d0f">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#3a1d78">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#0c0d0f; --s1:#131417; --s2:#1a1c20; --line:#24262b; --line2:#2e3137;
@@ -434,6 +435,132 @@ textarea{min-height:96px;resize:vertical}
 .ovact{display:grid;grid-template-columns:62px 1fr;gap:8px;font-size:13px;padding:7px 0;border-bottom:1px solid var(--line)}
 .ovact .k{font-size:11px;color:var(--tx3)}
 .ovref a{color:var(--tx2);font-size:12.5px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ===== the flight: overrides the old gray look ===== */
+:root{
+  --bg:#0b0628; --s1:#160c42; --s2:#271a63; --line:rgba(190,178,255,.15); --line2:rgba(190,178,255,.3);
+  --tx:#fff6e6; --tx2:#d0c8f5; --tx3:#a49bd6; --up:#5df2ae; --down:#ff7d92; --hot:#ffb84d; --ink:#1b0a3d;
+  --body:'Instrument Sans',system-ui,sans-serif; --disp:Anybody,'Instrument Sans',sans-serif; --mono:var(--body);
+}
+html{background:#1d0f63;scrollbar-color:#6b57c9 transparent}
+html,body{font-family:var(--body)} body{background:transparent;overflow-x:clip}
+html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!important}
+.num{letter-spacing:0}
+::selection{background:#ff5d73;color:#fff}
+:focus-visible{outline:3px solid #ffe08a;outline-offset:3px;border-radius:8px}
+
+/* fixed layers: sky, giant type, 3D objects, then the page */
+#sky,#gl,#mid{position:fixed;inset:0;width:100%;height:100vh;height:100lvh;pointer-events:none}
+#sky{z-index:0}#mid{z-index:1;overflow:hidden}#gl{z-index:2}
+main{position:relative;z-index:3;max-width:none;margin:0;padding:0}
+body:not(.ready) #mid,body:not(.ready) main{visibility:hidden}
+body.nogl #sky,body.nogl #gl{display:none} body.nogl{background:linear-gradient(#0a0838,#5a26ba,#ff6a4b)}
+#mNum,#mName{position:absolute;left:50%;white-space:nowrap;font-family:var(--disp);font-weight:900;font-stretch:150%;line-height:.78;letter-spacing:-.035em}
+#mNum{top:15vh;color:#fff3d6;transform-origin:50% 100%;will-change:transform}
+#mName{top:13vh;transform:translateX(-50%);will-change:translate}
+#mName.pop{animation:nm .5s cubic-bezier(.2,1.3,.4,1)}@keyframes nm{from{transform:translateX(-50%) scaleX(.55) skewX(-14deg)}}
+#mChart{position:absolute;inset:0;width:100%;height:100vh}
+
+.scene{position:relative}.stick{position:sticky;top:0;height:100vh;height:100svh;overflow:clip}
+#sLaunch{height:270vh}#sClimb{height:520vh}#sCrew{height:620vh}#sHits{height:620vh}#sQueue{height:270vh}#sApps{height:auto}#sIdeas{height:270vh}#sEnd{height:190vh}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.skip{position:absolute;right:28px;bottom:26px;z-index:60;border:0;border-radius:999px;padding:12px 20px;background:#fff6e6;color:var(--ink);font-weight:700;font-size:14px;cursor:pointer}
+.skip:hover{background:#ffe08a}
+
+#launchTxt{position:absolute;left:5vw;bottom:9vh;max-width:36vw}
+#launchTxt .a{font-family:var(--disp);font-weight:800;font-stretch:110%;font-size:clamp(22px,2.7vw,42px);line-height:1.05}
+#launchTxt .b{font-size:clamp(15px,1.3vw,20px);font-weight:600;margin-top:10px;color:#ffe9c4}
+#count{position:absolute;left:0;right:0;top:50%;text-align:center;font-family:var(--disp);font-weight:900;font-stretch:150%;font-size:34vh;line-height:0;color:#fff;pointer-events:none}
+#count.pop{animation:cd .5s cubic-bezier(.2,1.2,.4,1)}@keyframes cd{from{transform:scale(2.4);opacity:0}}
+
+.hud{position:absolute;left:7vw;top:13vh}
+#cDate{font-weight:700;font-size:clamp(16px,1.6vw,24px)}
+#cNum{font-family:var(--disp);font-weight:900;font-stretch:125%;font-size:clamp(46px,8vw,132px);line-height:.95;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+#cBest{position:absolute;right:5vw;bottom:15vh;background:#ffe08a;color:var(--ink);padding:16px 22px;border-radius:22px 22px 4px 22px;font-weight:700;font-size:17px;transform:translateY(40px) rotate(5deg) scale(.6);opacity:0;transition:transform .55s cubic-bezier(.2,1.5,.4,1),opacity .2s}
+#cBest.on{transform:rotate(-3deg);opacity:1}#cBest b{font-family:var(--disp);font-weight:900;font-size:32px;margin-right:4px}#cBest span{display:block;font-size:13.5px;font-weight:600}
+
+#crewInfo{position:absolute;left:5vw;bottom:11vh}
+.ci1{font-family:var(--disp);font-weight:800;font-stretch:115%;font-size:clamp(30px,4.6vw,72px);line-height:1}
+.ci2{display:flex;flex-wrap:wrap;gap:6px 24px;margin:12px 0 4px;font-size:17px;color:var(--tx2)}.ci2 b{color:var(--tx)}
+.ci3{color:#ffe08a;font-weight:600;margin-top:4px}#crewInfo .btn{margin-top:14px}
+#crewDots{position:absolute;right:28px;top:50%;transform:translateY(-50%);display:grid;gap:10px}#crewDots i{width:9px;height:9px;border-radius:50%;background:var(--c);opacity:.4;transition:.25s}#crewDots i.on{opacity:1;transform:scale(1.9)}
+
+#sHits .stick{perspective:1100px}
+#tunnel{position:absolute;inset:0;transform-style:preserve-3d}
+.hit{position:absolute;left:50%;top:47%;width:min(38vh,58vw);aspect-ratio:9/14;border-radius:26px;overflow:hidden;background:linear-gradient(160deg,#5b2bd9,#ff4f7b);color:#fff;text-decoration:none;box-shadow:0 0 0 5px #fff6e6;will-change:transform,opacity}
+.hit img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hit::after{content:"";position:absolute;inset:30% 0 0;background:linear-gradient(transparent,rgba(10,4,40,.94) 72%)}
+.hr{position:absolute;left:14px;top:12px;z-index:1;min-width:46px;padding:9px 12px;text-align:center;font-family:var(--disp);font-weight:900;font-size:26px;line-height:1;background:#fff6e6;color:var(--ink);border-radius:14px}
+.hv{position:absolute;left:18px;right:12px;bottom:88px;z-index:1;font-family:var(--disp);font-weight:900;font-stretch:120%;font-size:min(7vh,46px);line-height:1}
+.hc{position:absolute;left:18px;right:18px;bottom:16px;height:66px;z-index:1;font-size:14px;font-weight:600;line-height:1.35;overflow:hidden}.hc em{display:block;font-style:normal;color:#cfc4ff;font-weight:500}
+.shead{position:absolute;left:5vw;top:12vh;font-family:var(--disp);font-weight:900;font-stretch:115%;font-size:clamp(28px,3.6vw,58px);line-height:.95;max-width:26vw}
+
+/* section openers */
+.wbox{padding-top:11vh;overflow:hidden}.word{display:inline-block;white-space:nowrap;font-family:var(--disp);font-weight:900;font-stretch:150%;line-height:.8;letter-spacing:-.04em;transform-origin:0 50%;margin:0 0 0 3vw;padding-bottom:.04em}
+.lead{display:flex;align-items:baseline;gap:14px;margin:2.4vh 5vw 0;font-weight:700;font-size:clamp(17px,1.9vw,27px)}.lead b{font-family:var(--disp);font-weight:900;font-size:1.9em;line-height:1}
+#wheel{position:absolute;left:50%;top:56%}
+.card{position:absolute;left:0;top:0;width:min(24vh,150px);aspect-ratio:9/15;padding:0;border:4px solid #fff6e6;border-radius:20px;overflow:hidden;background:linear-gradient(170deg,#5b2bd9,#33063f);color:#fff;cursor:pointer;transform-origin:50% 0;will-change:transform}
+@media (min-height:760px) and (min-width:760px){.card{width:190px}}
+.card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.card span{position:absolute;left:0;right:0;bottom:0;padding:34px 10px 11px;font-size:12.5px;font-weight:600;line-height:1.25;text-align:left;background:linear-gradient(transparent,rgba(20,4,40,.92) 55%);max-height:62%;overflow:hidden}
+.card:hover{border-color:#ffe08a}
+#sApps .stick{position:relative;height:auto;padding-bottom:2vh}#tApps{padding-top:20px}.fold>summary{cursor:pointer;list-style:none;margin:14px 0 0;padding:14px;text-align:center;font-weight:700;border-radius:999px;border:1px solid var(--line2);background:rgba(20,11,60,.86)}.fold>summary::-webkit-details-marker{display:none}.fold[open]>summary{display:none}
+#stars{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+#sIdeas .wbox,#sIdeas .lead{position:relative;pointer-events:none}#sIdeas .word{max-height:20vh}
+#iCard{position:absolute;left:50%;bottom:5vh;transform:translate(-50%,130%);width:min(620px,calc(100vw - 32px));background:#fff6e6;color:var(--ink);border-radius:24px;padding:18px 22px;transition:transform .5s cubic-bezier(.2,1.2,.4,1)}
+#iCard.on{transform:translate(-50%,0)}#iCard b{font-family:var(--disp);font-weight:800;font-size:21px;line-height:1.1}#iCard p{margin:6px 0 10px;font-size:14.5px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}#iCard div{display:flex;gap:16px;font-weight:700;font-size:14px}
+#sEnd .stick{text-align:center}#sEnd .t{font-family:var(--disp);font-weight:900;font-stretch:125%;font-size:clamp(34px,6vw,92px);line-height:.95;padding-top:16vh}#sEnd .btn{margin-top:24px}
+
+/* the working panels */
+.tools{max-width:1100px;margin:0 auto;padding:60px 24px 130px}
+.tools>h2.big{font-family:var(--disp);font-weight:900;font-stretch:115%;font-size:clamp(30px,4.4vw,58px);line-height:1;margin:0 0 22px;letter-spacing:-.02em}
+.sech h2{text-transform:none;letter-spacing:0;font-family:var(--disp);font-weight:800;font-size:22px;color:var(--tx)}
+.tbl,.chart,.kpis,.bo,.idadd{background:rgba(20,11,60,.86);border-color:var(--line);border-radius:20px}
+.kpis{overflow:hidden}.kpi{padding:20px 22px}.kpi .l{font-size:14px}.kpi .v{font-family:var(--disp);font-weight:800;font-size:36px;line-height:1.1}.kpi .d{font-size:14px;font-weight:600}
+.chart{padding:18px 20px 14px}.chips{margin:0;padding:3px 0;flex-wrap:wrap}.chip{background:rgba(20,11,60,.8);padding:9px 15px;font-size:14px}.chip.on,.idf button.on,.alf button.on{background:#ffe08a;color:var(--ink);border-color:#ffe08a}
+.pv,.ratio,.acc-name{font-weight:700}.pm2 .mt{font-family:var(--body)}.bar i{background:#5b46b8;transform:scaleY(0);transform-origin:50% 100%;transition:transform .7s cubic-bezier(.2,1.2,.4,1)}.in .bar i{transform:none}.bar.best i{background:#ffb84d}.bar:nth-child(2n) i{transition-delay:.08s}.bar:nth-child(3n) i{transition-delay:.16s}
+.qkind,.alf button,.idf button,.idq{background:rgba(20,11,60,.86)}.qkind{border-radius:16px}.qkind button{padding:11px 14px;font-size:14.5px;border-radius:12px}.qkind button.on{background:#ff6a4b;color:#fff;box-shadow:none}
+.qrow{padding:13px 16px}.qt{font-size:15.5px;font-weight:600}.qm{font-size:13px}.cov{width:54px;height:72px;border-radius:10px}.qrow{grid-template-columns:54px minmax(0,1fr) auto 16px}
+.btn{border-radius:999px;font-weight:700;padding:11px 20px}.btn.pri{background:#ff5d52;color:#fff;border-color:#ff5d52}.btn.pri{background:#ffe08a;color:var(--ink);border-color:#ffe08a}.btn.pri:hover{background:#fff6e6}.ibtn{border-radius:50%;width:42px;height:42px;background:rgba(20,11,60,.72);border-color:transparent;color:var(--tx)}
+.alf button,.idf button{padding:9px 15px;font-size:14px}.idq{padding:13px 18px;font-size:15px;border-radius:999px}.idr .sc{font-family:var(--disp);font-weight:800;font-size:18px}.idr .t{font-weight:700;font-size:15.5px}.idr .w,.idr .y{font-size:14px;line-height:1.45}.idst{padding:7px 13px;font-size:13px;border-radius:999px}
+.idadd textarea,.idadd input,input[type=text],input[type=password],input[type=datetime-local],select,textarea,.box{background:#0d0630;border-radius:14px}
+.sheet{z-index:70;background:rgba(6,2,26,.72)}.sheetin{background:#1a0f4d;border-radius:28px}.sheet.on .sheetin{animation:up .34s cubic-bezier(.2,1.1,.4,1)}@keyframes up{from{transform:translateY(60px) scale(.96);opacity:0}}
+.gate{z-index:90;background:linear-gradient(#3a1d78,#ff5d73 75%,#ffc56b)}.gate .box2{background:#1a0f4d;border-radius:28px;padding:28px}.toast{z-index:95;background:#ffe08a;color:var(--ink);border-radius:999px;padding:12px 20px;font-weight:700}.alzoom{z-index:96}
+
+/* apps: every card stacks over the last one */
+#alX .al{position:sticky;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);grid-template-rows:auto auto 1fr auto auto;column-gap:26px;padding:22px;margin:0 0 26px;border-radius:32px;border:0;background:#0c3b4a;box-shadow:0 -14px 50px rgba(2,14,30,.45);overflow:hidden}
+#alX .al:nth-child(3n+2){background:#4a1b63}#alX .al:nth-child(3n){background:#123a7c}
+#alX .al h3{grid-column:2;font-family:var(--disp);font-weight:800;font-size:clamp(20px,2.1vw,30px);line-height:1.08;margin:4px 0 10px}#alX .al h3 .tag{display:none}#alX .al>.dim{grid-column:2;font-size:14px!important;color:#d8e6f5}
+#alX .alcols{grid-column:1;grid-row:1/-1;display:block;margin:0}#alX .alcol .l{display:none}
+#alX .alimgs{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}#alX .alimgs img{border-radius:12px}#alX .alpick.big img{border-radius:20px}#alX .alsel{font-size:10.5px;padding:4px 7px;border-radius:999px;right:4px;bottom:4px}
+#alX .alnote{grid-column:2;align-self:end;font-size:15px;padding:13px 16px;border-radius:16px;background:rgba(5,2,30,.45);border-color:rgba(255,255,255,.28)}#alX .alnote::placeholder{color:#c3cfe6}#alX .alact{grid-column:2;gap:10px;margin-top:14px}#alX .alact .btn{font-size:15px;padding:15px 8px}
+#alX .ok,.launching .ok{background:#5df2ae;color:#04251a;border-color:#5df2ae}#alX .fx{background:transparent;color:#ffe08a;border-color:#ffe08a}#alX .sc{color:#ffb3bf;border-color:rgba(255,179,191,.6)}
+.launching{border-radius:32px!important;background:#5df2ae!important;overflow:hidden;animation:off 1s cubic-bezier(.6,-.25,.9,.5) forwards}.launching>*{visibility:hidden}.launching .alcols{visibility:visible;width:50%}@keyframes off{30%{transform:translateY(26px) scale(.8,.9)}to{transform:translateY(-130vh) rotate(-9deg) scale(.45)}}
+
+/* bar */
+.top{position:fixed;left:0;right:0;z-index:20;background:none;backdrop-filter:none;border:0;padding-top:env(safe-area-inset-top)}
+.top::before{content:"";position:absolute;inset:0 0 -34px;background:linear-gradient(rgba(12,5,42,.96) 45%,transparent);opacity:0;transition:opacity .25s;pointer-events:none}.work .top::before{opacity:1}.topin{position:relative}
+.topin{max-width:none;height:76px;padding:0 28px}.brand{font-family:var(--disp);font-weight:900;font-stretch:125%;font-size:20px}
+.top .tabs{position:absolute;left:50%;transform:translateX(-50%);background:rgba(20,11,60,.82);border:0;border-radius:999px;padding:5px}.tabs button{border-radius:999px;padding:10px 21px;font-weight:700;color:var(--tx)}.tabs button.on{background:#fff6e6;color:var(--ink);box-shadow:none}
+.upd{color:var(--tx);font-weight:600;font-size:13px}
+
+@media (max-width:759px){
+  .tools{padding:46px 14px 120px}.topin{height:58px;padding:0 14px}.top .tabs{display:none}
+  .bnav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));border:0;border-radius:26px;background:rgba(20,11,60,.94);padding:5px;backdrop-filter:none}.bnav button{border-radius:21px;color:var(--tx2);padding:8px 0 7px;font-size:12px;font-weight:700}.bnav button.on{background:#fff6e6;color:var(--ink)}
+  body .bnav{display:flex}.sheet.on~.bnav,.sheetin{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+  #sCrew,#sHits{height:480vh}.skip{right:14px;bottom:calc(92px + env(safe-area-inset-bottom));padding:10px 16px;font-size:13px}
+  #mNum{top:16vh}#mName{top:12vh}
+  #launchTxt{left:20px;right:20px;max-width:none;top:calc(16vh + 26vw);bottom:auto}
+  .hud{left:18px;top:calc(76px + env(safe-area-inset-top))}#cBest{right:14px;bottom:calc(150px + env(safe-area-inset-bottom));padding:11px 16px;font-size:14px}#cBest b{font-size:24px}
+  #crewInfo{left:18px;right:18px;bottom:calc(98px + env(safe-area-inset-bottom))}.ci2{font-size:15px;gap:4px 16px}#crewDots{right:12px;top:42%;gap:8px}
+  .shead{left:18px;top:calc(70px + env(safe-area-inset-top));max-width:80vw}.hit{top:46%}
+  .wbox{padding-top:calc(78px + env(safe-area-inset-top))}.lead{margin:12px 18px 0}#wheel{top:41%}.card{width:min(27vh,46vw)}
+  #iCard{bottom:calc(142px + env(safe-area-inset-bottom));padding:14px 18px}#iCard b{font-size:17px}#iCard p{-webkit-line-clamp:2;font-size:13.5px}
+  .kpi{padding:15px 16px}.kpi .v{font-size:28px}.chips{flex-wrap:nowrap}
+  #alX .al{display:block;padding:14px;border-radius:26px}#alX .al h3{font-size:19px;margin:2px 0 4px}#alX .alcols{margin:10px 0 0}
+  #alX .alimgs{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;scrollbar-width:none}#alX .alpick{flex:0 0 78%;scroll-snap-align:center}#alX .alimgs img{border-radius:18px}#alX .alnote{margin-top:12px;font-size:16px}#alX .alact .btn{font-size:14px;padding:13px 4px}
+}
+/* reduced motion: same page, nothing pinned for long and no flying */
+.calm .scene{height:100vh!important}.calm #sApps{height:auto!important}.calm *{animation:none!important;transition:none!important}.calm .bar i{transform:none}
 </style>
 </head>
 <body>
@@ -446,8 +573,20 @@ textarea{min-height:96px;resize:vertical}
   <button class="ibtn" id="setBtn" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </div></div>
 
+<canvas id="sky" aria-hidden="true"></canvas>
+<div id="mid" aria-hidden="true"><canvas id="mChart"></canvas><div id="mNum"></div><div id="mName"></div></div>
+<canvas id="gl" aria-hidden="true"></canvas>
 <main>
-  <section id="v-stats">
+<section aria-label="Stats">
+<div class="scene" id="sLaunch"><div class="stick"><h1 class="vh" id="h1">VideoDash</h1><div id="launchTxt"><div class="a" id="lSub"></div><div class="b" id="lDay"></div></div><div id="count" aria-hidden="true"></div><button class="skip" data-jump="tStats">Skip to the numbers</button></div></div>
+
+<div class="scene" id="sClimb"><div class="stick"><div class="hud"><div id="cDate"></div><div id="cNum"></div></div><div id="cBest"></div><button class="skip" data-jump="tStats">Skip to the numbers</button></div></div>
+
+<div class="scene" id="sCrew"><div class="stick"><div id="crewInfo"></div><div id="crewDots" aria-hidden="true"></div><button class="skip" data-jump="sHits">Skip to top videos</button></div></div>
+
+<div class="scene" id="sHits"><div class="stick"><div id="tunnel"></div><div class="shead">Your biggest videos</div><button class="skip" data-jump="tStats">Skip to the numbers</button></div></div>
+
+<div class="tools" id="tStats"><h2 class="big">All the numbers</h2>
     <div class="chips" id="acctChips"></div>
     <div class="kpis" id="kpis"></div>
     <div id="errs"></div>
@@ -456,7 +595,7 @@ textarea{min-height:96px;resize:vertical}
       <div class="chart">
         <div class="charth"><span class="mut" style="font-size:13px">Total views</span><span class="num" id="chartNow" style="font-size:13px"></span>
           <div class="seg" id="range"><button data-r="1">24h</button><button data-r="7" class="on">7d</button><button data-r="30">30d</button><button data-r="0">All</button></div></div>
-        <canvas id="chart" height="150"></canvas>
+        <canvas id="chart" height="230"></canvas>
       </div>
     </div>
 
@@ -484,9 +623,45 @@ textarea{min-height:96px;resize:vertical}
         <div class="seg" id="sort"><button data-s="new" class="on">Newest</button><button data-s="top">Top</button><button data-s="hot">Gaining</button><button data-s="d1">Best 24h</button></div></div>
       <div class="tbl" id="postTbl"></div>
     </div>
-  </section>
+  </div>
+</section>
+<section aria-label="Queue">
+<div class="scene" id="sQueue"><div class="stick"><div class="wbox"><h2 class="word">Queue</h2></div><div class="lead"><b id="qBig"></b><span id="qSub"></span></div><div id="wheel"></div><button class="skip" data-jump="tQueue">Open the full list</button></div></div>
 
-  <section id="v-money" class="hidden">
+<div class="tools" id="tQueue"><h2 class="big">Everything in line</h2>
+    <div class="qkind" id="qKind"><button data-k="videos">Videos</button><button data-k="etsy">Etsy</button><button data-k="convos">Conversations</button><button data-k="toons">Toons</button><button data-k="history">Dark history</button><button data-k="edits">Edits</button><button data-k="stories">Stories</button><button data-k="funny">Funny</button><button data-k="other" class="hidden">Other</button></div>
+    <div class="qbar"><div class="chips" id="qChips" style="flex:1;margin-right:0"></div><button class="btn pri" id="newBtn">+ New</button></div>
+    <div id="qList"></div>
+  </div>
+</section>
+<section aria-label="Apps">
+<div class="scene short" id="sApps"><div class="stick"><div class="wbox"><h2 class="word">Apps</h2></div><div class="lead"><b id="aBig"></b><span id="aSub"></span></div></div></div>
+
+<div class="tools" id="tApps">
+    <div class="stline"><span class="dot" id="alDot"></span><span id="alLine">Loading...</span></div>
+    <div class="alf" id="alFilter"></div>
+    <div id="alX"></div>
+  </div>
+</section>
+<section aria-label="Ideas">
+<div class="scene" id="sIdeas"><div class="stick"><canvas id="stars" role="img" aria-label="Every saved idea as a star, grouped by topic. The full list is below."></canvas><div class="wbox"><h2 class="word">Ideas</h2></div><div class="lead"><b id="iBig"></b><span id="iSub"></span></div><div id="iCard"></div><button class="skip" data-jump="tIdeas">Open the full list</button></div></div>
+
+<div class="tools" id="tIdeas"><h2 class="big">Add one, or dig through them</h2>
+    <div class="idadd">
+      <textarea id="idUrl" rows="2" placeholder="Paste TikTok links (or any link). Several at once is fine, one per line."></textarea>
+      <div class="idaddr"><input id="idNote" placeholder="Note (optional): what caught your eye"><button class="btn pri" id="idAdd">Add</button></div>
+    </div>
+    <div class="stline"><span class="dot on"></span><span id="idLine"></span></div>
+    <div class="idf" id="idTier"></div>
+    <div class="idf" id="idCat"></div>
+    <input class="idq" id="idQ" placeholder="Search ideas">
+    <div class="tbl" id="idX"></div>
+  </div>
+<div class="scene" id="sEnd"><div class="stick"><div class="t">That is everything.</div><button class="btn pri" data-jump="sLaunch">Fly it again</button></div></div>
+
+</section>
+</main>
+<div hidden>  <section id="v-money" class="hidden">
     <div class="stline"><span class="dot" id="mnDot"></span><span id="mnLine">Loading...</span></div>
     <div class="mnbig"><div class="l">Made so far</div><div class="v num" id="mnTotal">$0.00</div><div class="dim" id="mnSub"></div></div>
     <div class="kpis" id="mnSrc"></div>
@@ -495,13 +670,6 @@ textarea{min-height:96px;resize:vertical}
     <div class="sec"><div class="sech"><h2>Activity</h2></div><div class="tbl" id="mnFeed"></div></div>
     <div class="sec"><div class="sech"><h2>Autopilot</h2></div><div class="tbl"><div class="tr" style="grid-template-columns:1fr auto"><div><div class="t" style="font-weight:500">Run everything automatically</div><div class="dim" style="font-size:12.5px">Approves finished work, publishes Etsy products once your shop is connected, sends Etsy orders to Printify production, starts Fiverr orders from your email, and pings you on Discord.</div></div><button class="btn" id="mnAuto"></button></div></div></div>
   </section>
-
-  <section id="v-line" class="hidden">
-    <div class="stline"><span class="dot" id="alDot"></span><span id="alLine">Loading...</span></div>
-    <div class="alf" id="alFilter"></div>
-    <div id="alX"></div>
-  </section>
-
   <section id="v-court" class="hidden">
     <div class="stline"><span class="dot on" id="ctDot"></span><span id="ctLine">Put an idea on trial: a prosecutor, a defense, 12 jurors voting in secret, then a judge.</span></div>
     <div class="sec"><div class="ctform">
@@ -513,17 +681,14 @@ textarea{min-height:96px;resize:vertical}
     </div></div>
     <div id="ctX"></div>
   </section>
-
   <section id="v-overseer" class="hidden">
     <div class="stline"><span class="dot" id="ovDot"></span><span id="ovLine">Loading...</span></div>
     <div id="ovX"></div>
   </section>
-
   <section id="v-todo" class="hidden">
     <div class="stline"><span class="dot on" id="tdDot"></span><span id="tdLine">Loading...</span></div>
     <div id="tdX"></div>
   </section>
-
   <section id="v-station" class="hidden">
     <div class="stline"><span class="dot" id="stDot"></span><span id="stLine">Loading station...</span></div>
     <div class="seg stsub" id="stSub"><button data-ss="crew" class="on">Crew</button><button data-ss="lines">Lines</button><button data-ss="outbox">Outbox</button><button data-ss="night">Night shift</button><button data-ss="goals">Goals</button></div>
@@ -537,7 +702,6 @@ textarea{min-height:96px;resize:vertical}
     </div>
     <div class="sec" id="stOrdSec"><div class="sech"><h2>Sent from phone</h2></div><div class="tbl" id="stOrders"></div></div>
   </section>
-
   <section id="v-city" class="hidden">
     <div class="stline"><span class="dot" id="ctDot"></span><span id="ctLine">Loading city...</span></div>
     <div class="kpis" id="ctKpis"></div>
@@ -557,23 +721,6 @@ textarea{min-height:96px;resize:vertical}
     <div class="sec"><div class="sech"><h2>Activity</h2><span class="dim" style="font-size:12px">funded bots · times in ET</span></div><div class="tbl" id="ctLog"></div></div>
     <p class="dim" style="font-size:12.5px;margin-top:18px">Practice money only. Prices are real (1-minute bars, US market hours) and the bots run on GitHub (twerf/city-bots), so the laptop can be off. Each morning every bot is ranked on its last 10 sessions (steadier wins rank higher) and the money goes to the top 8: #1 gets the biggest slice, #8 the smallest. Bots only open new bets 9:45-11:15 ET, fill at the next minute's price, and every trade pays slippage and fees. "Up bet" is like a call and "down bet" like a put, but these are plain fractional positions with no leverage.</p>
     <div class="acts"><button class="btn danger" id="ctReset">Reset to $20</button></div>
-  </section>
-
-  <section id="v-queue" class="hidden">
-    <div class="qkind" id="qKind"><button data-k="videos">Videos</button><button data-k="etsy">Etsy</button><button data-k="convos">Conversations</button><button data-k="toons">Toons</button><button data-k="history">Dark history</button><button data-k="edits">Edits</button><button data-k="stories">Stories</button><button data-k="funny">Funny</button><button data-k="other" class="hidden">Other</button></div>
-    <div class="qbar"><div class="chips" id="qChips" style="flex:1;margin-right:0"></div><button class="btn pri" id="newBtn">+ New</button></div>
-    <div id="qList"></div>
-  </section>
-  <section id="v-ideas" class="hidden">
-    <div class="idadd">
-      <textarea id="idUrl" rows="2" placeholder="Paste TikTok links (or any link). Several at once is fine, one per line."></textarea>
-      <div class="idaddr"><input id="idNote" placeholder="Note (optional): what caught your eye"><button class="btn pri" id="idAdd">Add</button></div>
-    </div>
-    <div class="stline"><span class="dot on"></span><span id="idLine"></span></div>
-    <div class="idf" id="idTier"></div>
-    <div class="idf" id="idCat"></div>
-    <input class="idq" id="idQ" placeholder="Search ideas">
-    <div class="tbl" id="idX"></div>
   </section>
   <section id="v-live" class="hidden">
     <div class="lvoff hidden" id="lvOff"><b>Stream server is off.</b><br>On the stream PC, double-click <b>Start AI Live</b> in Documents\AILive. This tab connects to it automatically.<br><span style="font-size:12.5px;color:var(--tx3)">Only works on the PC that runs the stream. If Opera asks to allow local network access, hit Allow.</span></div>
@@ -605,7 +752,8 @@ textarea{min-height:96px;resize:vertical}
       </div>
     </div>
   </section>
-</main>
+</div>
+
 
 <nav class="bnav" id="bnav">
   <button data-v="stats" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Stats</button>
@@ -829,7 +977,7 @@ const relPerf = (v) => { const b = BASE[v.account]?.d1, p = perf(v); return b &&
 
 function render() {
   $('#upd').textContent = S.stats.at ? 'Updated ' + ago(S.stats.at) + (ago(S.stats.at) === 'now' ? '' : ' ago') : '';
-  computeBase(); renderChips(); renderStats(); renderQueue();
+  computeBase(); renderChips(); renderStats(); renderQueue(); window.Story?.update();
 }
 
 function renderChips() {
@@ -907,7 +1055,7 @@ function renderStats() {
   renderInsights(vids);
   drawChart();
 }
-$('#accTbl').onclick = (e) => { const r = e.target.closest('[data-f]'); if (r) { F = r.dataset.f; localStorage.setItem('vd_f', F); renderChips(); renderStats(); scrollTo({ top: 0 }); } };
+$('#accTbl').onclick = (e) => { const r = e.target.closest('[data-f]'); if (r) { F = r.dataset.f; localStorage.setItem('vd_f', F); renderChips(); renderStats(); window.Story?.tools('tStats'); } };
 $('#postTbl').onclick = (e) => {
   if (e.target.id === 'moreBtn') { SHOWN += 15; return renderStats(); }
   if (e.target.closest('a')) return;
@@ -967,7 +1115,7 @@ function renderBreakouts(vids) {
   const th = (v) => v.thumb ? `<img src="${esc(v.thumb)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'thumbph'}))">` : '<div class="thumbph"></div>';
   const x = (n) => n >= 10 ? Math.round(n) + '×' : n.toFixed(1) + '×';
   const cell = (l, v, sub) => `<div><div class="l">${l}</div><div class="v num">${v}${sub ? ` <span class="dim" style="font-size:12px;font-weight:400">${sub}</span>` : ''}</div></div>`;
-  $('#boX').innerHTML = hot.map((b) => {
+  const boCards = hot.map((b) => {
     const v = b.v, mx = Math.max(...b.daily, 1), yt = v.platform === 'youtube';
     const tr = b.trend == null ? '' : b.trend >= 1.1 ? `<span class="up">▲ ${Math.round((b.trend - 1) * 100)}% vs day before</span>` : b.trend <= 0.9 ? `<span class="down">▼ ${Math.round((1 - b.trend) * 100)}% vs day before</span>` : '<span class="dim">flat vs day before</span>';
     return `<div class="bo" data-bo="${esc(v.id)}">
@@ -992,7 +1140,8 @@ function renderBreakouts(vids) {
       </div><div style="font-size:12.5px;margin-top:10px">${tr}</div>
       <a class="olink" href="${esc(v.url)}" target="_blank" rel="noopener">Open on ${yt ? 'YouTube' : 'TikTok'} ↗</a></div>
     </div>`;
-  }).join('') + (watch.length ? `<div class="sech" style="margin-top:14px"><h2 style="font-size:13px">Might be starting</h2><span class="dim" style="font-size:12px">picking up, not a breakout yet</span></div>` +
+  });
+  $('#boX').innerHTML = boCards.slice(0, 3).join('') + (boCards.length > 3 ? `<details class="fold"><summary>Show ${boCards.length - 3} more breakouts</summary>${boCards.slice(3).join('')}</details>` : '') + (watch.length ? `<div class="sech" style="margin-top:14px"><h2 style="font-size:13px">Might be starting</h2><span class="dim" style="font-size:12px">picking up, not a breakout yet</span></div>` +
     watch.slice(0, 5).map((w) => `<div class="bowatch"><span class="t">${esc(cleanTitle(w.v.title)) || 'No caption'}${multi ? ' <span class="dim">@' + esc(acct(w.v.account).handle) + '</span>' : ''}</span><span class="num up">${sgn(w.cur.gain)} 24h</span><span class="num dim">${x(w.cur.mult)} normal</span></div>`).join('') : '');
 }
 $('#boX').onclick = (e) => { if (e.target.closest('a')) return; const c = e.target.closest('.bo'); if (c) c.classList.toggle('open'); };
@@ -1035,26 +1184,26 @@ function drawChart() {
   const c = $('#chart'), dpr = devicePixelRatio || 1, w = c.clientWidth, h = +(c.dataset.h || (c.dataset.h = c.getAttribute('height')));
   if (!w) return;
   c.width = w * dpr; c.height = h * dpr; c.style.height = h + 'px';
-  const x = c.getContext('2d'); x.scale(dpr, dpr); x.font = '11px "Geist Mono", monospace';
+  const x = c.getContext('2d'); x.scale(dpr, dpr); x.font = '600 12px "Instrument Sans", sans-serif';
   const sel = ids(), from = RANGE ? Date.now() - RANGE * 864e5 : 0;
   const pts = S.history.filter((s) => s.t >= from).map((s) => [s.t, sel.reduce((a, id) => a + (s.a[id]?.v || 0), 0)]);
   const now = sel.reduce((a, id) => a + sum(S.stats.videos.filter((v) => v.account === id), 'views'), 0);
   $('#chartNow').textContent = pts.length > 1 ? sgn(pts[pts.length - 1][1] - pts[0][1]) : '';
   $('#chartNow').className = 'num ' + (pts.length > 1 && pts[pts.length - 1][1] > pts[0][1] ? 'up' : 'dim');
-  if (pts.length < 2) { x.fillStyle = '#6c7079'; x.fillText('Not enough history yet. Fills in as GitHub refreshes every 2h.', 0, h / 2); return; }
+  if (pts.length < 2) { x.fillStyle = '#b9b0e6'; x.fillText('Not enough history yet. Fills in as GitHub refreshes every 2h.', 0, h / 2); return; }
   const pad = { l: 0, r: 44, t: 8, b: 18 };
   let lo = Math.min(...pts.map((p) => p[1])), hi = Math.max(...pts.map((p) => p[1]));
   if (hi === lo) { hi += 1; lo = Math.max(0, lo - 1); }
   const span = hi - lo; lo = Math.max(0, lo - span * .08); hi += span * .08;
   const t0 = pts[0][0], t1 = pts[pts.length - 1][0];
   const X = (t) => pad.l + (w - pad.l - pad.r) * (t - t0) / (t1 - t0 || 1), Y = (v) => pad.t + (h - pad.t - pad.b) * (1 - (v - lo) / (hi - lo));
-  x.strokeStyle = '#24262b'; x.lineWidth = 1; x.fillStyle = '#6c7079';
+  x.strokeStyle = 'rgba(190,178,255,.18)'; x.lineWidth = 1; x.fillStyle = '#b9b0e6';
   for (let i = 0; i <= 2; i++) { const v = lo + (hi - lo) * i / 2, y = Y(v); x.beginPath(); x.moveTo(0, y); x.lineTo(w - pad.r, y); x.stroke(); x.fillText(fmt(v), w - pad.r + 6, y + 4); }
-  const g = x.createLinearGradient(0, pad.t, 0, h - pad.b); g.addColorStop(0, 'rgba(236,236,238,.14)'); g.addColorStop(1, 'rgba(236,236,238,0)');
+  const g = x.createLinearGradient(0, pad.t, 0, h - pad.b); g.addColorStop(0, 'rgba(255,157,77,.55)'); g.addColorStop(1, 'rgba(255,79,123,0)');
   x.beginPath(); pts.forEach(([t, v], i) => i ? x.lineTo(X(t), Y(v)) : x.moveTo(X(t), Y(v)));
   x.lineTo(X(t1), h - pad.b); x.lineTo(X(t0), h - pad.b); x.closePath(); x.fillStyle = g; x.fill();
-  x.beginPath(); pts.forEach(([t, v], i) => i ? x.lineTo(X(t), Y(v)) : x.moveTo(X(t), Y(v))); x.strokeStyle = '#ececee'; x.lineWidth = 1.5; x.stroke();
-  x.fillStyle = '#6c7079';
+  x.beginPath(); pts.forEach(([t, v], i) => i ? x.lineTo(X(t), Y(v)) : x.moveTo(X(t), Y(v))); x.strokeStyle = '#ffb84d'; x.lineWidth = 3.5; x.stroke();
+  x.fillStyle = '#b9b0e6';
   const lab = (t) => RANGE === 1 ? new Date(t).toLocaleTimeString([], { hour: 'numeric' }) : new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric' });
   x.fillText(lab(t0), 0, h - 4); const e = lab(t1); x.fillText(e, w - pad.r - x.measureText(e).width, h - 4);
 }
@@ -1075,7 +1224,7 @@ const kindOf = (q) => {
   if (!ac.length || ac.some((a) => CORE_ACCTS.includes(a))) return 'videos';
   return 'other';
 };
-function renderQueue() {
+function renderQueue() { queueMicrotask(() => window.Story?.queue());
   $$('#qKind button').forEach((b) => { b.classList.toggle('on', b.dataset.k === QK); const r = S.queue.filter((q) => kindOf(q) === b.dataset.k && q.status === 'ready').length; b.innerHTML = b.textContent.replace(/\s*\d+$/, '') + (r ? ` <span class="pl">${r}</span>` : ''); if (b.dataset.k === 'other') b.classList.toggle('hidden', !S.queue.some((q) => kindOf(q) === 'other')); });
   $('#newBtn').classList.toggle('hidden', QK !== 'videos');
   const Q = S.queue.filter((q) => kindOf(q) === QK);
@@ -1739,6 +1888,7 @@ function alDigital(x) {
     <div class="alact"><button class="btn ok" data-alact="approve">Approve · put on Etsy</button><button class="btn fx" data-alact="fix">Fix</button><button class="btn sc" data-alact="scrap">Scrap</button></div>` : ''}
   </div>`;
 }
+const alSee = new IntersectionObserver((es) => es.forEach(async (e) => { if (!e.isIntersecting) return; alSee.unobserve(e.target); e.target.src = await ghImg(e.target.dataset.ghimg); }), { rootMargin: '700px' });
 function renderLine() {
   const it = Object.values(AL?.items || {}).filter((x) => x.kind === 'digital'); const online = ST && Date.now() - ST.at < 12 * 60000;
   const cnt = (k) => it.filter((x) => (AL_ST[x.status] || x.status) === AL_ST[k]).length;
@@ -1756,7 +1906,7 @@ function renderLine() {
     <div class="alact"><button class="btn ok" data-alact="approve">Good · Make photos</button><button class="btn fx" data-alact="redo">Fix idea</button><button class="btn sc" data-alact="scrap">Scrap idea</button></div>` : x.status === 'review' ? `<input class="alnote" placeholder="What should change? e.g. bigger graphic, different font, new photos, white shirt">
     <div class="alact"><button class="btn ok" data-alact="approve">Approve</button><button class="btn fx" data-alact="fix">Fix</button><button class="btn sc" data-alact="scrap">Scrap idea</button></div>` : ''}
   </div>`).join('') || `<div class="tr dim">No apps here.</div>`;
-  $$('#alX img[data-ghimg]').forEach(async (im) => { im.src = await ghImg(im.dataset.ghimg); });
+  $$('#alX img[data-ghimg]').forEach((im) => { if (imgCache[im.dataset.ghimg]) ghImg(im.dataset.ghimg).then((u) => (im.src = u)); else alSee.observe(im); });
 }
 { // keep what he's typing (and ticked photos) when the Line re-renders every 30 s
   const _rl = renderLine;
@@ -1767,7 +1917,7 @@ function renderLine() {
       if ((n && n.value) || picks.length) keep[c.dataset.al] = { v: n ? n.value : '', picks };
       if (n && document.activeElement === n) foc = { pid: c.dataset.al, s: n.selectionStart, e: n.selectionEnd };
     });
-    const y = window.scrollY; _rl();
+    const y = window.scrollY; _rl(); window.Story?.line();
     for (const [pid, k] of Object.entries(keep)) {
       const c = document.querySelector(`#alX [data-al="${pid}"]`); if (!c) continue;
       const n = c.querySelector('.alnote'); if (n) n.value = k.v;
@@ -1878,7 +2028,8 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $$('.sheet
 const IDEAS=[{"t":1,"s":9,"c":"Clips","n":"\"___ core\" movie compilations","u":["https://www.tiktok.com/t/ZPNk6MfTU/","https://www.tiktok.com/t/ZPNk66C2b/","https://www.tiktok.com/t/ZPNk6k8YM/"],"w":"Movie/show clips letterboxed, one text line, just over 60s for Creator Rewards. 5.8M and 3.8M views.","y":"Already automated on @coreporates / @incoreporate."},{"t":1,"s":9,"c":"Clips","n":"@limit_ms kids-movie adult jokes","u":["https://www.tiktok.com/@limit_ms"],"w":"Same compilation format. Median 550K views, 11 of last 30 posts over 1M.","y":"Yes, it is your core pipeline."},{"t":1,"s":8,"c":"Clips","n":"Animated-movie jokes compilation","u":["https://www.tiktok.com/t/ZPNnfEuDx/"],"w":"61s of jokes from Toy Story 2, Meet the Robinsons, Madagascar etc.","y":"Yes."},{"t":1,"s":8,"c":"Clips","n":"Teen Titans \"perfectly cut screams\"","u":["https://www.tiktok.com/t/ZT5B6JVhF/"],"w":"#perfectlycutscreams trend. 1.4M views, 22% like rate.","y":"Yes, easy core spin-off."},{"t":1,"s":8,"c":"ChatGPT","n":"Fake ChatGPT switch-up chats","u":["https://www.tiktok.com/t/ZT52HwGMS/","https://www.tiktok.com/t/ZT52p5dnB/","https://www.tiktok.com/t/ZPNvMvGTk/","https://www.tiktok.com/t/ZT5jQKXQc/"],"w":"Dark-mode chat + AI voice: serious question, unhinged food twist.","y":"Built (ChatSwitch daily job)."},{"t":1,"s":8,"c":"TikTok Shop","n":"AI fit-check, phone covers face","u":["https://www.tiktok.com/t/ZTPWWKKnr/"],"w":"Phone hides the face so the AI face never drifts between clips.","y":"Adopted for @willows.finds."},{"t":1,"s":7,"c":"Clips","n":"Scott Pilgrim movie edit","u":["https://www.tiktok.com/t/ZPNHwp831/"],"w":"Short full-screen shots cut to music. 683K views.","y":"Yes."},{"t":1,"s":7,"c":"TikTok Shop","n":"@elena.bbyxo walking format","u":["https://www.tiktok.com/t/ZPNC1HuFc/","https://www.tiktok.com/@elena.bbyxo"],"w":"AI fashion affiliate, always walking toward camera. 3k-15k avg, tops 106k/171k.","y":"Yes, your \"walk\" format."},{"t":1,"s":7,"c":"TikTok Shop","n":"Product swings into frame","u":["https://www.tiktok.com/t/ZPNxM5ERa/"],"w":"Hand swings product in at second 0 with motion blur.","y":"Yes, prompt it into Veo."},{"t":1,"s":7,"c":"Tips","n":"Open and close loops","u":["https://www.tiktok.com/t/ZPF1qYRac/"],"w":"Every line answers the last question and opens a new one. 439K views.","y":"Yes, free, every account."},{"t":2,"s":7,"c":"Roblox","n":"\"In this town\" blocky story Shorts","u":["https://www.tiktok.com/t/ZT52g57jT/","https://www.tiktok.com/t/ZT5y4KxKv/","https://www.tiktok.com/t/ZPFRdaMgo/","https://www.tiktok.com/t/ZT5PNtauc/","https://www.tiktok.com/t/ZPNVDfjkL/"],"w":"All five are course funnels (Neyro, kreelux, mr.youtube.88). Real format underneath: creepy-rule stories, blocky characters, narration.","y":"Yes. You have Studio + Blender. Biggest unused idea."},{"t":2,"s":7,"c":"Roblox","n":"Roomba swarm cleanup","u":["https://www.tiktok.com/t/ZPNGNdM3n/"],"w":"50+ Roombas clean up a kid's Lego mess.","y":"Yes, as a Roblox swarm/tycoon game."},{"t":2,"s":7,"c":"Etsy","n":"Lucianvoxdesigns narrow Etsy shop","u":["https://www.tiktok.com/t/ZT5PRQGNx/"],"w":"4 listings, 108 sales, ultra-narrow digital products.","y":"Yes, fits your Etsy line."},{"t":2,"s":6,"c":"TikTok Shop","n":"@kam_affiliate + scriptsviral","u":["https://www.tiktok.com/t/ZPNyDS54E/"],"w":"Laptop of AI fit-check videos, then earnings.","y":"Yes, what you already do; tool optional."},{"t":2,"s":6,"c":"TikTok Shop","n":"@tylersold AI TikTok Shop series","u":["https://www.tiktok.com/@tylersold"],"w":"22 parts; never shows the AI videos. Lesson: pick products buyers already want.","y":"Yes, lesson is free."},{"t":2,"s":6,"c":"TikTok Shop","n":"Claude + WAN auto product video","u":["https://www.tiktok.com/t/ZPNXFA3YJ/"],"w":"Claude picks product and writes prompt, WAN 3.0 makes 7s clip. Still solves captchas by hand.","y":"Mostly; your pipeline does all but pressing generate."},{"t":2,"s":6,"c":"TikTok Shop","n":"Take the product, change the niche","u":["https://www.tiktok.com/t/ZTPn6mfkq/"],"w":"Pitch a proven seller to a different audience.","y":"Yes, free."},{"t":2,"s":6,"c":"TikTok Shop","n":"DM small brands from PR hauls","u":["https://www.tiktok.com/t/ZPNV4Y1Mq/"],"w":"Small brands pitch themselves in a real creator's comments.","y":"Yes; say upfront it is an AI account."},{"t":2,"s":6,"c":"Tips","n":"77.4M vs 425k skit comparison","u":["https://www.tiktok.com/t/ZTPoRE53m/"],"w":"Nearly identical skits; the first second decided it.","y":"Yes, hook lesson."},{"t":2,"s":6,"c":"Roblox","n":"Roblox hammer-combat flex","u":["https://www.tiktok.com/t/ZT5fG5LSw/"],"w":"7s windup arc, impact flash, ragdoll into wall.","y":"Yes, in Studio: game feel + clips."},{"t":3,"s":5,"c":"Slideshows","n":"Weekly wishlist gift slideshow","u":["https://www.tiktok.com/t/ZPNM4UtTF/"],"w":"@hadleymichelle721, 2M plays, 16 slides.","y":"Doable, but your slideshows flopped."},{"t":3,"s":5,"c":"Slideshows","n":"@closerthanevr slideshow workflow","u":["https://www.tiktok.com/t/ZTPtV5eC9/"],"w":"Screen recording of his slideshow process (\"$40k/mo\" unverified).","y":"Doable, same slideshow problem."},{"t":3,"s":5,"c":"Slideshows","n":"@quinclips3 supplement slideshows","u":["https://www.tiktok.com/@quinclips3"],"w":"Affiliate slideshows for Nutricost; one 164K hit, rest low.","y":"Doable, inconsistent."},{"t":3,"s":5,"c":"TikTok Shop","n":"\"Is this real\" AI mirror money claims","u":["https://www.tiktok.com/t/ZTPvpQbnL/"],"w":"Method real, numbers are a pitch.","y":"You already do the real part."},{"t":3,"s":5,"c":"Clips","n":"\"Your Life as [famous person]\"","u":["https://www.tiktok.com/t/ZT5Pb6uf2/"],"w":"Cartoon age-card channels; funnel to adavia's community.","y":"Doable with AI images; unproven."},{"t":3,"s":5,"c":"Tips","n":"@compel.marketing hooks","u":["https://www.tiktok.com/t/ZTPEEN7CC/","https://www.tiktok.com/@compel.marketing"],"w":"Business tips page.","y":"Reference for hooks."},{"t":3,"s":5,"c":"Tips","n":"wsdmr Content 101 niche circles","u":["https://www.tiktok.com/t/ZPFJ2JhET/"],"w":"Narrow your niche in 4 circles.","y":"Basic advice."},{"t":3,"s":5,"c":"Reselling","n":"@amira.solio reseller flex","u":["https://www.tiktok.com/t/ZPN4LsC4Q/"],"w":"Thrift-flip reselling.","y":"Possible with your Depop bot; needs capital and time."},{"t":3,"s":4,"c":"Dropship","n":"dropship.io MCP ad","u":["https://www.tiktok.com/t/ZPFd4p8C6/"],"w":"Claude pulls trending products through their MCP, builds store.","y":"Technically yes; crowded, low margin."},{"t":3,"s":4,"c":"TikTok Shop","n":"BatchBot ad","u":["https://www.tiktok.com/t/ZTPnFpNM2/"],"w":"Finds top-selling TikTok Shop videos.","y":"Same research free."},{"t":3,"s":4,"c":"Etsy","n":"\"AI slop\" gift shop roast","u":["https://www.tiktok.com/t/ZT5ahKuoJ/"],"w":"Roast of lazy personalized AI products.","y":"Warning for your Etsy listings."},{"t":4,"s":3,"c":"Ads","n":"Faceless.video ad","u":["https://www.tiktok.com/t/ZPNmCFUAY/"],"w":"Affiliate ad using the comment-to-DM trick.","y":"You already make faceless content free."},{"t":4,"s":3,"c":"Ads","n":"@trevsagents AI Roblox builder","u":["https://www.tiktok.com/@trevsagents/video/7710385877444332830"],"w":"Ad for his paid app + Discord funnel.","y":"You have Claude + Studio MCP."},{"t":4,"s":3,"c":"Ads","n":"Amazon FBA thumb brace","u":["https://www.tiktok.com/t/ZT5PbSwMy/"],"w":"Private label \"$27k/mo\".","y":"Needs thousands upfront."},{"t":4,"s":3,"c":"Ads","n":"@realdavidmar 100k/mo speedrun","u":["https://www.tiktok.com/t/ZTP3oHYGR/"],"w":"17-min course pitch.","y":"Skip."},{"t":4,"s":2,"c":"Ads","n":"Tiksly \"NOT AN AD\"","u":["https://www.tiktok.com/t/ZPNCStoKY/"],"w":"Sample-agency promo, fake-organic funnel.","y":"Skip."},{"t":4,"s":2,"c":"Trading","n":"Grok Bot Trading Desk","u":["https://www.tiktok.com/t/ZPNC6whs3/"],"w":"Memecoin P&L flex, 213K.","y":"Gambling content."},{"t":4,"s":2,"c":"Trading","n":"\"thx claude\" trading dashboards","u":["https://www.tiktok.com/t/ZPNQToEXX/"],"w":"Dashboards + USDC deposits, 1M plays, no method.","y":"Flex. Stick to paper trading."},{"t":4,"s":2,"c":"Trading","n":"\"91% winrate\" indicator","u":["https://www.tiktok.com/t/ZPNGNDAkf/"],"w":"Options-pricing math slapped on a chart.","y":"Misused math."},{"t":4,"s":1,"c":"Dropship","n":"\"Just run ads bro\"","u":["https://www.tiktok.com/t/ZTPtHRhNn/"],"w":"$859K Shopify dashboard, DM for Discord.","y":"Course funnel."},{"t":4,"s":1,"c":"Dropship","n":"\"POV: you made it\" order notifications","u":["https://www.tiktok.com/t/ZPF89gUUU/"],"w":"Phone full of Shopify notifications.","y":"Pure flex."},{"t":4,"s":1,"c":"Dropship","n":"\"Go ghost, start a store\"","u":["https://www.tiktok.com/t/ZPFFEUyj1/","https://www.tiktok.com/t/ZPFFog1wq/"],"w":"Black Friday store pitch, no method.","y":"Funnel."},{"t":4,"s":1,"c":"Ads","n":"£20 4K monitor \"supplier\"","u":["https://www.tiktok.com/t/ZT5UC6kTk/"],"w":"Private WhatsApp supplier.","y":"Scam."}];
 const ID_TIERS = { 0: 'All', 1: 'Use it', 2: 'Worth doing', 3: 'Meh', 4: 'Skip' };
 const ID_ST = ['', 'doing', 'done', 'skip'], ID_STL = { '': 'Mark', doing: 'Doing', done: 'Done', skip: 'Nah' };
-let idTier = 0, idCat = 'All';
+let idTier = 0, idCat = 'All', idMax = 12;
+document.addEventListener('click', (e) => { if (e.target.id === 'idMore') { idMax += 30; renderIdeas(); } });
 let IDJ = null;
 const idCanon = (u) => { u = u.trim().replace(/[).,]+$/, ''); if (/tiktok\.com|instagram\.com|youtu\.be/.test(u)) u = u.split('?')[0]; return u.replace(/\/$/, '') + '/'; };
 const idAll = () => (IDJ?.items || IDEAS.map((x) => ({ ...x, status: 'done' })));
@@ -1903,7 +2054,7 @@ document.addEventListener('click', async (e) => { const r = e.target.closest('[d
   const note = prompt('Add a note? (e.g. paste the caption if the link will not open)') || '';
   try { IDJ = await mutate('ideas.json', { items: [] }, (cur) => { const x = cur.items.find((y) => y.id === r.dataset.idretry); if (x) Object.assign(x, { status: 'pending', error: '', stage: '' }, note ? { note } : {}); return cur; }, 'ideas: retry'); renderIdeas(); toast('Retrying in a few minutes'); } catch (err) { toast('Save failed: ' + err.message); } });
 const idState = () => JSON.parse(localStorage.getItem('vd_ideas') || '{}');
-function renderIdeas() {
+function renderIdeas() { queueMicrotask(() => window.Story?.ideas());
   const st = idState(), q = ($('#idQ').value || '').toLowerCase(), ALL = idAll(), RATED = ALL.filter((i) => i.status === 'done'), PEND = ALL.filter((i) => i.status !== 'done');
   const cats = ['All', ...new Set(idAll().filter((i) => i.c).map((i) => i.c))];
   $('#idTier').innerHTML = Object.entries(ID_TIERS).map(([k, v]) => `<button data-idt="${k}" class="${+k === idTier ? 'on' : ''}">${v} <span style="opacity:.6">${+k ? RATED.filter((i) => i.t === +k).length : RATED.length}</span></button>`).join('');
@@ -1912,7 +2063,7 @@ function renderIdeas() {
   const done = RATED.filter((i) => st[i.n] === 'done').length, doing = RATED.filter((i) => st[i.n] === 'doing').length;
   $('#idLine').textContent = `${RATED.length} ideas from your TikTok links · ${doing} doing · ${done} done` + (PEND.length ? ` · ${PEND.length} being rated` : '');
   const pRow = (i) => `<div class="tr idr"><div class="sc">…</div><div style="min-width:0"><div class="t"><a href="${esc(i.u[0])}" target="_blank" rel="noopener" style="color:inherit">${esc(i.u[0].replace(/^https?:\/\/(www\.)?/, ''))}</a></div><div class="w ${i.status === 'failed' ? 'idfail' : 'idpend'}">${i.status === 'failed' ? 'Could not rate: ' + esc(i.error || '') : i.status === 'running' ? esc(i.stage || 'Rating') + '...' : 'Waiting to be rated'}</div>${i.note ? `<div class="y">Your note: ${esc(i.note)}</div>` : ''}</div>${i.status === 'failed' ? `<button class="idst" data-idretry="${i.id}">Retry</button>` : ''}</div>`;
-  $('#idX').innerHTML = (!idTier && idCat === 'All' && !q ? PEND.map(pRow).join('') : '') + L.map((i) => { const s = st[i.n] || ''; return `<div class="tr idr"><div class="sc t${i.t}">${i.s}</div><div style="min-width:0"><div class="t">${esc(i.n)}</div><div class="w">${esc(i.w)}</div><div class="y">${esc(i.y)}</div><div class="ln">${i.u.map((u, k) => `<a href="${u}" target="_blank" rel="noopener">${i.u.length > 1 ? 'Video ' + (k + 1) : 'Open'}</a>`).join('')}<span class="dim">${esc(i.c)}</span></div></div><button class="idst ${s}" data-ids="${esc(i.n)}">${ID_STL[s]}</button></div>`; }).join('') || '<div class="tr dim">Nothing here</div>';
+  $('#idX').innerHTML = (!idTier && idCat === 'All' && !q ? PEND.map(pRow).join('') : '') + L.slice(0, idMax).map((i) => { const s = st[i.n] || ''; return `<div class="tr idr"><div class="sc t${i.t}">${i.s}</div><div style="min-width:0"><div class="t">${esc(i.n)}</div><div class="w">${esc(i.w)}</div><div class="y">${esc(i.y)}</div><div class="ln">${i.u.map((u, k) => `<a href="${u}" target="_blank" rel="noopener">${i.u.length > 1 ? 'Video ' + (k + 1) : 'Open'}</a>`).join('')}<span class="dim">${esc(i.c)}</span></div></div><button class="idst ${s}" data-ids="${esc(i.n)}">${ID_STL[s]}</button></div>`; }).join('') + (L.length > idMax ? `<button class="more" id="idMore">Show more, ${L.length - idMax} left</button>` : '') || '<div class="tr dim">Nothing here</div>';
 }
 document.addEventListener('click', (e) => {
   const a = e.target.closest('[data-idt]'); if (a) { idTier = +a.dataset.idt; renderIdeas(); return; }
@@ -1948,12 +2099,7 @@ function renderOverseer() {
 }
 
 const VIEWS = ['stats', 'queue', 'line', 'ideas'];  // apps-only since Dec 29 2026; the other views are hidden, not deleted
-function setView(v) {
-  if (v === 'apps') v = 'line'; if (!VIEWS.includes(v)) v = 'stats';
-  view = v; $$('#tabs button, #bnav button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
-  $('#v-stats').classList.toggle('hidden', v !== 'stats'); $('#v-queue').classList.toggle('hidden', v !== 'queue'); $('#v-station').classList.toggle('hidden', v !== 'station'); $('#v-money').classList.toggle('hidden', v !== 'money'); if (v === 'money' && TOKEN) getJson('station.json', null).then((s) => { ST = s; renderMoney(); }).catch(() => {}); $('#v-city').classList.toggle('hidden', v !== 'city'); $('#v-todo').classList.toggle('hidden', v !== 'todo'); $('#v-court').classList.toggle('hidden', v !== 'court'); $('#v-ideas').classList.toggle('hidden', v !== 'ideas'); $('#v-live').classList.toggle('hidden', v !== 'live'); if (v === 'live') setTimeout(lvStart); if (v === 'ideas') { renderIdeas(); if (TOKEN) loadIdeas(); } if (v === 'court' && TOKEN) loadCourt(); $('#v-line').classList.toggle('hidden', v !== 'line'); $('#v-overseer').classList.toggle('hidden', v !== 'overseer'); if (v === 'overseer' && TOKEN) loadOverseer(); if (v === 'line' && TOKEN) loadLine(); if (v === 'todo' && TOKEN) loadTodo(); if (v === 'station' && TOKEN) loadStation(); if (v === 'city' && TOKEN) loadCity();
-  history.replaceState(null, '', '#' + (v === 'line' ? 'apps' : v)); if (v === 'stats' && S) drawChart(); scrollTo({ top: 0 });
-}
+function setView(v) { window.Story?.go(v); }
 $$('#tabs button, #bnav button').forEach((b) => b.onclick = () => setView(b.dataset.v));
 $('#refreshBtn').onclick = async () => {
   const b = $('#refreshBtn'); if (b.classList.contains('spin')) return;
@@ -1971,17 +2117,7 @@ async function tryLogin(tok) {
 $('#gateForm').onsubmit = (e) => { e.preventDefault(); tryLogin($('#gateTok').value); };
 // ask the browser to keep storage so iOS doesn't wipe the saved key
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
-addEventListener('resize', () => S && view === 'stats' && drawChart());
-if (location.hash === '#queue') setView('queue');
-if (location.hash === '#station') setView('station');
-if (location.hash === '#money') setView('money');
-if (location.hash === '#city') setView('city');
-if (location.hash === '#todo') setView('todo');
-if (location.hash === '#court') setView('court');
-if (location.hash === '#ideas') setView('ideas');
-if (location.hash === '#live') setView('live');
-if (location.hash === '#line' || location.hash === '#apps') setView('line');
-if (location.hash === '#overseer') setView('overseer');
+addEventListener('resize', () => S && drawChart());
 setSS(SS);
 if (TOKEN) load(); else logout();
 setInterval(() => TOKEN && !runPoll && document.visibilityState === 'visible' && load(), 5 * 60000);
@@ -2057,5 +2193,6 @@ $('#lvCopy').onclick = () => { navigator.clipboard.writeText(LV + '/overlay'); $
 $('#lvPause').onclick = () => lvPost('/api/pause');
 $('#lvSkip').onclick = () => lvPost('/api/skip');
 </script>
+<script src="flight.js?v=1798578238" defer onerror="document.body.classList.add('ready','nogl','calm')"></script>
 </body>
 </html>
