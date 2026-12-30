@@ -593,7 +593,7 @@ body.nogl #sky,body.nogl #gl{display:none} body.nogl{background:linear-gradient(
 <div class="scene" id="sQueue"><div class="rhead"><h2 class="word">Queue</h2><button class="nx" data-row="wheel" data-by="-1" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="nx" data-row="wheel" data-by="1" aria-label="More"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="lead"><b id="qBig"></b><span id="qSub"></span></div><div class="row" id="wheel"></div></div>
 
 <div class="tools" id="tQueue">
-    <div class="qkind" id="qKind"><button data-k="videos">Videos</button><button data-k="convos">Conversations</button></div>
+    <div class="qkind" id="qKind"><button data-k="videos">Videos</button><button data-k="roblox">Roblox</button><button data-k="convos">Conversations</button></div>
     <div class="qbar"><div class="chips" id="qChips" style="flex:1;margin-right:0"></div><button class="btn pri" id="newBtn">+ New</button></div>
     <div id="qList"></div>
   </div>
@@ -884,7 +884,7 @@ async function api(url, opt = {}) {
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 
-let pendingFiles = [], S = null, F = localStorage.getItem('vd_f') || 'all', SORT = 'new', RANGE = 7, SHOWN = 15, QF = 'open', QK = localStorage.vd_qk === 'convos' ? 'convos' : 'videos', editing = null, pendingFile = null, view = 'stats';
+let pendingFiles = [], S = null, F = localStorage.getItem('vd_f') || 'all', SORT = 'new', RANGE = 7, SHOWN = 15, QF = 'open', QK = ['convos', 'roblox'].includes(localStorage.vd_qk) ? localStorage.vd_qk : 'videos', editing = null, pendingFile = null, view = 'stats';
 const acct = (id) => S.accounts.find((a) => a.id === id) || { id, handle: id, platform: 'tiktok' };
 const ids = () => F === 'all' ? S.accounts.map((a) => a.id) : [F];
 
@@ -1179,7 +1179,7 @@ const isSl = (q) => q.kind === 'slides' || q.kind === 'etsy';
 const CORE_ACCTS = ['tt-coreporates', 'tt-incoreporate', 'yt-coreporate'];
 // Videos tab = only @coreporates / @incoreporate; every other channel gets its own tab
 const kindOf = (q) => {
-  if (['toons', 'edits', 'etsy', 'slides', 'convos', 'stories', 'funny'].includes(q.kind)) return q.kind;
+  if (['roblox', 'toons', 'edits', 'etsy', 'slides', 'convos', 'stories', 'funny'].includes(q.kind)) return q.kind;
   const ac = q.accounts || [];
   if (ac.includes('tt-whyyoubought')) return 'etsy';
   if (ac.includes('tt-darkerhistory')) return 'history';
@@ -1233,7 +1233,7 @@ function renderQueue() { queueMicrotask(() => window.Story?.queue());
         <span class="qwhen">${q.when ? whenFmt(q.when) : ''}</span><span class="chev">›</span></div>`;
     }).join('') + '</div></div>';
   }).join('');
-  $('#qList').innerHTML = html || `<div class="empty" style="margin-top:20px">${QF === 'posted' ? 'Nothing posted from the queue yet' : QK === 'slides' ? 'No slideshows waiting. New ones show up here automatically.' : QK === 'etsy' ? 'No Etsy slideshows waiting. New ones show up here automatically.' : QK === 'convos' ? 'No conversation videos waiting. New ones show up here automatically.' : QK === 'stories' ? 'No stories waiting. New BashStories videos show up here automatically.' : QK === 'funny' ? 'No funny videos waiting. New ones show up here automatically.' : QK === 'toons' ? 'No toons waiting. New ones from the PC show up here automatically.' : QK === 'edits' ? 'No edits waiting. New stream edits from the PC show up here.' : 'Queue is empty. Tap + New to add a video.'}</div>`;
+  $('#qList').innerHTML = html || `<div class="empty" style="margin-top:20px">${QF === 'posted' ? 'Nothing posted from the queue yet' : QK === 'roblox' ? 'No Roblox videos waiting. New My Human Cat videos show up here.' : QK === 'slides' ? 'No slideshows waiting. New ones show up here automatically.' : QK === 'etsy' ? 'No Etsy slideshows waiting. New ones show up here automatically.' : QK === 'convos' ? 'No conversation videos waiting. New ones show up here automatically.' : QK === 'stories' ? 'No stories waiting. New BashStories videos show up here automatically.' : QK === 'funny' ? 'No funny videos waiting. New ones show up here automatically.' : QK === 'toons' ? 'No toons waiting. New ones from the PC show up here automatically.' : QK === 'edits' ? 'No edits waiting. New stream edits from the PC show up here.' : 'Queue is empty. Tap + New to add a video.'}</div>`;
 }
 $('#qKind').onclick = (e) => { const b = e.target.closest('[data-k]'); if (b) { QK = b.dataset.k; localStorage.vd_qk = QK; renderQueue(); } };
 $('#qChips').onclick = (e) => { const c = e.target.closest('[data-q]'); if (c) { QF = c.dataset.q; renderQueue(); } };
