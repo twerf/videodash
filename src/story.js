@@ -10,7 +10,7 @@ const day = (t, long) => new Date(t).toLocaleDateString([], { month: long ? 'lon
 const DAY = 864e5;
 let W = innerWidth, H = innerHeight, CW = 1, CH = 1, SH = 1, SW = 1, world = null, D = null;
 const phone = () => W < 760;
-const MYQ = () => S.queue.filter((q) => ['videos', 'convos'].includes(kindOf(q))); // the only two things he makes now
+const MYQ = () => S.queue.filter((q) => ['videos'].includes(kindOf(q)));
 
 // ---------- numbers ----------
 function digest() {

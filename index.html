@@ -593,7 +593,7 @@ body.nogl #sky,body.nogl #gl{display:none} body.nogl{background:linear-gradient(
 <div class="scene" id="sQueue"><div class="rhead"><h2 class="word">Queue</h2><button class="nx" data-row="wheel" data-by="-1" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="nx" data-row="wheel" data-by="1" aria-label="More"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="lead"><b id="qBig"></b><span id="qSub"></span></div><div class="row" id="wheel"></div></div>
 
 <div class="tools" id="tQueue">
-    <div class="qkind" id="qKind"><button data-k="videos">Videos</button><button data-k="roblox">Roblox</button><button data-k="ttshop">TTShop</button><button data-k="convos">Conversations</button></div>
+    <div class="qkind" id="qKind"><button data-k="videos">Videos</button><button data-k="roblox">Roblox</button><button data-k="ttshop">TTShop</button></div>
     <div class="qbar"><div class="chips" id="qChips" style="flex:1;margin-right:0"></div><button class="btn pri" id="newBtn">+ New</button></div>
     <div id="qList"></div>
   </div>
@@ -884,7 +884,7 @@ async function api(url, opt = {}) {
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 
-let pendingFiles = [], S = null, F = localStorage.getItem('vd_f') || 'all', SORT = 'new', RANGE = 7, SHOWN = 15, QF = 'open', QK = ['convos', 'roblox', 'ttshop'].includes(localStorage.vd_qk) ? localStorage.vd_qk : 'videos', editing = null, pendingFile = null, view = 'stats';
+let pendingFiles = [], S = null, F = localStorage.getItem('vd_f') || 'all', SORT = 'new', RANGE = 7, SHOWN = 15, QF = 'open', QK = ['roblox', 'ttshop'].includes(localStorage.vd_qk) ? localStorage.vd_qk : 'videos', editing = null, pendingFile = null, view = 'stats';
 const acct = (id) => S.accounts.find((a) => a.id === id) || { id, handle: id, platform: 'tiktok' };
 const ids = () => F === 'all' ? S.accounts.map((a) => a.id) : [F];
 
@@ -2156,6 +2156,6 @@ $('#lvCopy').onclick = () => { navigator.clipboard.writeText(LV + '/overlay'); $
 $('#lvPause').onclick = () => lvPost('/api/pause');
 $('#lvSkip').onclick = () => lvPost('/api/skip');
 </script>
-<script src="flight.js?v=1798579609" defer onerror="document.body.classList.add('ready','nogl','calm')"></script>
+<script src="flight.js?v=1798733311" defer onerror="document.body.classList.add('ready','nogl','calm')"></script>
 </body>
 </html>
