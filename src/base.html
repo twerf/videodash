@@ -1068,7 +1068,7 @@ const isSl = (q) => q.kind === 'slides' || q.kind === 'etsy';
 const CORE_ACCTS = ['tt-coreporates', 'tt-incoreporate', 'yt-coreporate'];
 // Videos tab = only @coreporates / @incoreporate; every other channel gets its own tab
 const kindOf = (q) => {
-  if (['roblox', 'ttshop', 'toons', 'edits', 'etsy', 'slides', 'convos', 'stories', 'funny'].includes(q.kind)) return q.kind;
+  if (['roblox', 'ttshop', 'anime', 'toons', 'edits', 'etsy', 'slides', 'convos', 'stories', 'funny'].includes(q.kind)) return q.kind;
   const ac = q.accounts || [];
   if (ac.includes('tt-whyyoubought')) return 'etsy';
   if (ac.includes('tt-darkerhistory')) return 'history';
@@ -1122,7 +1122,7 @@ function renderQueue() {
         <span class="qwhen">${q.when ? whenFmt(q.when) : ''}</span><span class="chev">›</span></div>`;
     }).join('') + '</div></div>';
   }).join('');
-  $('#qList').innerHTML = html || `<div class="empty" style="margin-top:20px">${QF === 'posted' ? 'Nothing posted from the queue yet' : QK === 'roblox' ? 'No Roblox videos waiting. New My Human Cat videos show up here.' : QK === 'ttshop' ? 'No TikTok Shop videos waiting. New ones show up here.' : QK === 'slides' ? 'No slideshows waiting. New ones show up here automatically.' : QK === 'etsy' ? 'No Etsy slideshows waiting. New ones show up here automatically.' : QK === 'convos' ? 'No conversation videos waiting. New ones show up here automatically.' : QK === 'stories' ? 'No stories waiting. New BashStories videos show up here automatically.' : QK === 'funny' ? 'No funny videos waiting. New ones show up here automatically.' : QK === 'toons' ? 'No toons waiting. New ones from the PC show up here automatically.' : QK === 'edits' ? 'No edits waiting. New stream edits from the PC show up here.' : 'Queue is empty. Tap + New to add a video.'}</div>`;
+  $('#qList').innerHTML = html || `<div class="empty" style="margin-top:20px">${QF === 'posted' ? 'Nothing posted from the queue yet' : QK === 'roblox' ? 'No Roblox videos waiting. New My Human Cat videos show up here.' : QK === 'anime' ? 'No anime episodes waiting. New ones show up here.' : QK === 'ttshop' ? 'No TikTok Shop videos waiting. New ones show up here.' : QK === 'slides' ? 'No slideshows waiting. New ones show up here automatically.' : QK === 'etsy' ? 'No Etsy slideshows waiting. New ones show up here automatically.' : QK === 'convos' ? 'No conversation videos waiting. New ones show up here automatically.' : QK === 'stories' ? 'No stories waiting. New BashStories videos show up here automatically.' : QK === 'funny' ? 'No funny videos waiting. New ones show up here automatically.' : QK === 'toons' ? 'No toons waiting. New ones from the PC show up here automatically.' : QK === 'edits' ? 'No edits waiting. New stream edits from the PC show up here.' : 'Queue is empty. Tap + New to add a video.'}</div>`;
 }
 $('#qKind').onclick = (e) => { const b = e.target.closest('[data-k]'); if (b) { QK = b.dataset.k; localStorage.vd_qk = QK; renderQueue(); } };
 $('#qChips').onclick = (e) => { const c = e.target.closest('[data-q]'); if (c) { QF = c.dataset.q; renderQueue(); } };
