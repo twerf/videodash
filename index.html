@@ -526,6 +526,7 @@ body.nogl #sky,body.nogl #gl{display:none} body.nogl{background:linear-gradient(
 }
 /* reduced motion */
 .calm *,.calm *::before{animation:none!important;transition:none!important}.calm .bar i{transform:none}.calm .chan,.calm .hit,.calm .card{opacity:1;transform:none;translate:none}
+.qrow.lf{grid-template-columns:112px minmax(0,1fr) auto 16px}.qrow.lf .cov{width:112px;height:63px}.lfthumb{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px}
 </style>
 </head>
 <body>
@@ -593,7 +594,7 @@ body.nogl #sky,body.nogl #gl{display:none} body.nogl{background:linear-gradient(
 <div class="scene" id="sQueue"><div class="rhead"><h2 class="word">Queue</h2><button class="nx" data-row="wheel" data-by="-1" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="nx" data-row="wheel" data-by="1" aria-label="More"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="lead"><b id="qBig"></b><span id="qSub"></span></div><div class="row" id="wheel"></div></div>
 
 <div class="tools" id="tQueue">
-    <div class="qkind" id="qKind"><button data-k="videos">Videos</button><button data-k="roblox">Roblox</button><button data-k="ttshop">TTShop</button><button data-k="anime">Anime</button></div>
+    <div class="qkind" id="qKind"><button data-k="videos">Videos</button><button data-k="roblox">Roblox</button><button data-k="ttshop">TTShop</button><button data-k="anime">Anime</button><button data-k="longform">Longform</button></div>
     <div class="qbar"><div class="chips" id="qChips" style="flex:1;margin-right:0"></div><button class="btn pri" id="newBtn">+ New</button></div>
     <div id="qList"></div>
   </div>
@@ -884,7 +885,7 @@ async function api(url, opt = {}) {
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 
-let pendingFiles = [], S = null, F = localStorage.getItem('vd_f') || 'all', SORT = 'new', RANGE = 7, SHOWN = 15, QF = 'open', QK = ['roblox', 'ttshop', 'anime'].includes(localStorage.vd_qk) ? localStorage.vd_qk : 'videos', editing = null, pendingFile = null, view = 'stats';
+let pendingFiles = [], S = null, F = localStorage.getItem('vd_f') || 'all', SORT = 'new', RANGE = 7, SHOWN = 15, QF = 'open', QK = ['roblox', 'ttshop', 'anime', 'longform'].includes(localStorage.vd_qk) ? localStorage.vd_qk : 'videos', editing = null, pendingFile = null, view = 'stats';
 const acct = (id) => S.accounts.find((a) => a.id === id) || { id, handle: id, platform: 'tiktok' };
 const ids = () => F === 'all' ? S.accounts.map((a) => a.id) : [F];
 
@@ -1179,7 +1180,7 @@ const isSl = (q) => q.kind === 'slides' || q.kind === 'etsy';
 const CORE_ACCTS = ['tt-coreporates', 'tt-incoreporate', 'yt-coreporate'];
 // Videos tab = only @coreporates / @incoreporate; every other channel gets its own tab
 const kindOf = (q) => {
-  if (['roblox', 'ttshop', 'anime', 'toons', 'edits', 'etsy', 'slides', 'convos', 'stories', 'funny'].includes(q.kind)) return q.kind;
+  if (['longform', 'roblox', 'ttshop', 'anime', 'toons', 'edits', 'etsy', 'slides', 'convos', 'stories', 'funny'].includes(q.kind)) return q.kind;
   const ac = q.accounts || [];
   if (ac.includes('tt-whyyoubought')) return 'etsy';
   if (ac.includes('tt-darkerhistory')) return 'history';
@@ -1227,13 +1228,13 @@ function renderQueue() { queueMicrotask(() => window.Story?.queue());
     if (!items.length) return '';
     return `<div class="qgroup"><div class="sech"><h2>${label}</h2><span class="dim num">${items.length}</span></div><div class="tbl">` + items.map((q) => {
       const done = Object.keys(q.postedTo || {}).length, tot = (q.accounts || []).length;
-      return `<div class="tr qrow" data-id="${q.id}"><div class="cov">${thOf(q) ? `<img src="${thOf(q)}" alt="">` : ''}<span class="dot ${q.status}"></span></div>
+      return `<div class="tr qrow${q.kind === 'longform' ? ' lf' : ''}" data-id="${q.id}"><div class="cov">${thOf(q) ? `<img src="${thOf(q)}" alt="">` : ''}<span class="dot ${q.status}"></span></div>
         <div style="min-width:0"><div class="qt">${esc(capOf(q) || (q.description || '').split('\n')[0]) || `<span class="dim">${q.autofill === 'pending' ? 'New video' : 'Untitled'}</span>`}</div>
-        <div class="qm">${q.autofill === 'pending' ? '<span class="pending">Writing caption… · </span>' : ''}${(q.autofill || '').startsWith('failed') ? '<span class="down">Caption failed · </span>' : ''}${isSl(q) ? `${q.slides.length} slides${q.sound ? ' · ♪ ' + esc(q.sound) : ''}` : `${(q.accounts || []).map((id) => '@' + esc(acct(id).handle)).join(', ') || 'no accounts picked'}${tot && st !== 'posted' && done ? ` · ${done}/${tot} posted` : ''}${q.file ? '' : ' · no video'}`}</div></div>
+        <div class="qm">${q.autofill === 'pending' ? '<span class="pending">Writing caption… · </span>' : ''}${(q.autofill || '').startsWith('failed') ? '<span class="down">Caption failed · </span>' : ''}${isSl(q) ? `${q.slides.length} slides${q.sound ? ' · ♪ ' + esc(q.sound) : ''}` : `${(q.accounts || []).map((id) => '@' + esc(acct(id).handle)).join(', ') || (q.kind === 'longform' ? esc([q.channel, q.length].filter(Boolean).join(' · ')) : 'no accounts picked')}${tot && st !== 'posted' && done ? ` · ${done}/${tot} posted` : ''}${q.file ? '' : ' · no video'}`}</div></div>
         <span class="qwhen">${q.when ? whenFmt(q.when) : ''}</span><span class="chev">›</span></div>`;
     }).join('') + '</div></div>';
   }).join('');
-  $('#qList').innerHTML = html || `<div class="empty" style="margin-top:20px">${QF === 'posted' ? 'Nothing posted from the queue yet' : QK === 'roblox' ? 'No Roblox videos waiting. New My Human Cat videos show up here.' : QK === 'anime' ? 'No anime episodes waiting. New ones show up here.' : QK === 'ttshop' ? 'No TikTok Shop videos waiting. New ones show up here.' : QK === 'slides' ? 'No slideshows waiting. New ones show up here automatically.' : QK === 'etsy' ? 'No Etsy slideshows waiting. New ones show up here automatically.' : QK === 'convos' ? 'No conversation videos waiting. New ones show up here automatically.' : QK === 'stories' ? 'No stories waiting. New BashStories videos show up here automatically.' : QK === 'funny' ? 'No funny videos waiting. New ones show up here automatically.' : QK === 'toons' ? 'No toons waiting. New ones from the PC show up here automatically.' : QK === 'edits' ? 'No edits waiting. New stream edits from the PC show up here.' : 'Queue is empty. Tap + New to add a video.'}</div>`;
+  $('#qList').innerHTML = html || `<div class="empty" style="margin-top:20px">${QF === 'posted' ? 'Nothing posted from the queue yet' : QK === 'roblox' ? 'No Roblox videos waiting. New My Human Cat videos show up here.' : QK === 'longform' ? 'No long videos waiting. New ones show up here.' : QK === 'anime' ? 'No anime episodes waiting. New ones show up here.' : QK === 'ttshop' ? 'No TikTok Shop videos waiting. New ones show up here.' : QK === 'slides' ? 'No slideshows waiting. New ones show up here automatically.' : QK === 'etsy' ? 'No Etsy slideshows waiting. New ones show up here automatically.' : QK === 'convos' ? 'No conversation videos waiting. New ones show up here automatically.' : QK === 'stories' ? 'No stories waiting. New BashStories videos show up here automatically.' : QK === 'funny' ? 'No funny videos waiting. New ones show up here automatically.' : QK === 'toons' ? 'No toons waiting. New ones from the PC show up here automatically.' : QK === 'edits' ? 'No edits waiting. New stream edits from the PC show up here.' : 'Queue is empty. Tap + New to add a video.'}</div>`;
 }
 $('#qKind').onclick = (e) => { const b = e.target.closest('[data-k]'); if (b) { QK = b.dataset.k; localStorage.vd_qk = QK; renderQueue(); } };
 $('#qChips').onclick = (e) => { const c = e.target.closest('[data-q]'); if (c) { QF = c.dataset.q; renderQueue(); } };
@@ -1249,16 +1250,18 @@ function openItem(id) {
     ${q.file ? `<div id="vbox">${thOf(q) ? `<div class="vload hasimg" data-act="load"><img src="${thOf(q)}" alt=""><div class="play">Tap to play · ${(q.file.size / 1e6).toFixed(1)} MB</div></div>` : `<div class="vload" data-act="load"><span>Tap to load video</span><span class="dim" style="font-size:12px">${(q.file.size / 1e6).toFixed(1)} MB</span></div>`}</div>` : '<div class="dim" style="font-size:13px">No video attached</div>'}
     ${q.autofill === 'pending' ? '<div class="note" style="margin-top:12px">Writing the caption and hashtags… this updates by itself in a few minutes.</div>' : ''}
     ${(q.autofill || '').startsWith('failed') ? `<div class="err">Auto caption failed: ${esc(q.autofill.slice(8))}</div>` : ''}
-    <div class="field"><div class="fl">Caption <span class="dim">(on-screen text)</span><span class="sp"></span><button class="copyb" data-copy="cap">Copy</button></div><div class="box">${esc(capOf(q)) || '<span class="dim">empty</span>'}</div></div>
+    <div class="field"><div class="fl">${q.kind === 'longform' ? 'Title' : 'Caption <span class="dim">(on-screen text)</span>'}<span class="sp"></span><button class="copyb" data-copy="cap">Copy</button></div><div class="box">${esc(capOf(q)) || '<span class="dim">empty</span>'}</div></div>
     <div class="field"><div class="fl">Description<span class="sp"></span><button class="copyb" data-copy="desc">Copy</button></div><div class="box">${esc(desc) || '<span class="dim">empty</span>'}</div></div>
     <button class="btn pri" data-copy="desc" style="width:100%;margin-top:12px">Copy description</button>
-    <div class="field"><div class="fl">Posted to</div><div class="dests">${(q.accounts || []).map((aid) => { const t = (q.postedTo || {})[aid]; return `<div class="dest ${t ? 'done' : ''}" data-dest="${aid}"><span class="cb"></span>@${esc(acct(aid).handle)} <span class="dim">${plat(acct(aid).platform)}</span><span class="when">${t ? ago(t) + ' ago' : 'tap when posted'}</span></div>`; }).join('') || '<div class="dest dim">No accounts picked</div>'}</div></div>
+    ${q.thumbFile ? `<div class="field"><div class="fl">Thumbnail<span class="sp"></span><button class="copyb" data-act="savethumb">Save</button></div><img id="lfThumb" class="lfthumb" src="${thOf(q)}" alt="Thumbnail"></div>` : ''}
+    <div class="field${q.kind === 'longform' ? ' hidden' : ''}"><div class="fl">Posted to</div><div class="dests">${(q.accounts || []).map((aid) => { const t = (q.postedTo || {})[aid]; return `<div class="dest ${t ? 'done' : ''}" data-dest="${aid}"><span class="cb"></span>@${esc(acct(aid).handle)} <span class="dim">${plat(acct(aid).platform)}</span><span class="when">${t ? ago(t) + ' ago' : 'tap when posted'}</span></div>`; }).join('') || '<div class="dest dim">No accounts picked</div>'}</div></div>
     ${/^https:\/\//.test(q.link || '') ? `<div class="field"><div class="fl">Product link<span class="sp"></span><button class="copyb" data-copy="link">Copy</button></div><div class="box" style="overflow-wrap:anywhere"><a href="${esc(q.link)}" target="_blank" rel="noopener">${esc(q.link)}</a></div></div>` : ''}
     ${q.when ? `<div class="field"><div class="fl">Planned</div><div>${whenFmt(q.when)}</div></div>` : ''}
     ${q.notes ? `<div class="field"><div class="fl">Notes</div><div class="mut">${esc(q.notes)}</div></div>` : ''}
     ${q.aiNote ? `<div class="note">Why this caption: ${esc(q.aiNote)}</div>` : ''}
-    <div class="acts">${q.file ? `<button class="btn${readyFiles[q.file.sha] ? ' pri' : ''}" data-act="save">${readyFiles[q.file.sha] ? 'Save to Photos' : 'Save video'}</button>` : ''}<button class="btn" data-act="posted">${q.status === 'posted' ? 'Move back to To post' : 'Mark as posted'}</button><button class="btn" data-act="edit">Edit</button>${q.file && q.autofill !== 'pending' ? '<button class="btn" data-act="rewrite">Rewrite caption</button>' : ''}<button class="btn danger" data-act="del">Delete</button></div>`;
+    <div class="acts">${q.file ? `<button class="btn${readyFiles[q.file.sha] ? ' pri' : ''}" data-act="save">${readyFiles[q.file.sha] ? 'Save to Photos' : 'Save video'}</button>` : ''}<button class="btn" data-act="posted">${q.status === 'posted' ? 'Move back to To post' : 'Mark as posted'}</button><button class="btn" data-act="edit">Edit</button>${q.file && q.kind !== 'longform' && q.autofill !== 'pending' ? '<button class="btn" data-act="rewrite">Rewrite caption</button>' : ''}<button class="btn danger" data-act="del">Delete</button></div>`;
   $('#qSheet').classList.add('on');
+  if (q.thumbFile) slideBlob(q.thumbFile).then((b) => { const im = $('#lfThumb'); if (im && openId === q.id) im.src = URL.createObjectURL(b); }).catch(() => {});
 }
 $('#qSheetIn').onclick = async (e) => {
   const q = S.queue.find((x) => x.id === openId); if (!q) return;
@@ -1297,6 +1300,7 @@ $('#qSheetIn').onclick = async (e) => {
     catch (err) { toast('Failed: ' + err.message); btn.textContent = 'Save video'; }
     btn.disabled = false;
   }
+  if (act === 'savethumb') { try { shareFiles([new File([await slideBlob(q.thumbFile)], q.thumbFile.name || 'thumbnail.jpg', { type: 'image/jpeg' })]); } catch (err) { toast('Failed: ' + err.message); } return; }
   if (act === 'edit') { closeSheet('qSheet'); openForm(q); }
   if (act === 'rewrite') {
     Object.assign(q, { autofill: 'pending', autofillForce: true }); openItem(q.id); renderQueue();
@@ -2156,6 +2160,6 @@ $('#lvCopy').onclick = () => { navigator.clipboard.writeText(LV + '/overlay'); $
 $('#lvPause').onclick = () => lvPost('/api/pause');
 $('#lvSkip').onclick = () => lvPost('/api/skip');
 </script>
-<script src="flight.js?v=1798734805" defer onerror="document.body.classList.add('ready','nogl','calm')"></script>
+<script src="flight.js?v=1798749614" defer onerror="document.body.classList.add('ready','nogl','calm')"></script>
 </body>
 </html>
