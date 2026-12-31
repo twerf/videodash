@@ -1068,7 +1068,7 @@ const isSl = (q) => q.kind === 'slides' || q.kind === 'etsy';
 const CORE_ACCTS = ['tt-coreporates', 'tt-incoreporate', 'yt-coreporate'];
 // Videos tab = only @coreporates / @incoreporate; every other channel gets its own tab
 const kindOf = (q) => {
-  if (['toons', 'edits', 'etsy', 'slides', 'convos', 'stories', 'funny'].includes(q.kind)) return q.kind;
+  if (['roblox', 'ttshop', 'toons', 'edits', 'etsy', 'slides', 'convos', 'stories', 'funny'].includes(q.kind)) return q.kind;
   const ac = q.accounts || [];
   if (ac.includes('tt-whyyoubought')) return 'etsy';
   if (ac.includes('tt-darkerhistory')) return 'history';
@@ -1122,7 +1122,7 @@ function renderQueue() {
         <span class="qwhen">${q.when ? whenFmt(q.when) : ''}</span><span class="chev">›</span></div>`;
     }).join('') + '</div></div>';
   }).join('');
-  $('#qList').innerHTML = html || `<div class="empty" style="margin-top:20px">${QF === 'posted' ? 'Nothing posted from the queue yet' : QK === 'slides' ? 'No slideshows waiting. New ones show up here automatically.' : QK === 'etsy' ? 'No Etsy slideshows waiting. New ones show up here automatically.' : QK === 'convos' ? 'No conversation videos waiting. New ones show up here automatically.' : QK === 'stories' ? 'No stories waiting. New BashStories videos show up here automatically.' : QK === 'funny' ? 'No funny videos waiting. New ones show up here automatically.' : QK === 'toons' ? 'No toons waiting. New ones from the PC show up here automatically.' : QK === 'edits' ? 'No edits waiting. New stream edits from the PC show up here.' : 'Queue is empty. Tap + New to add a video.'}</div>`;
+  $('#qList').innerHTML = html || `<div class="empty" style="margin-top:20px">${QF === 'posted' ? 'Nothing posted from the queue yet' : QK === 'roblox' ? 'No Roblox videos waiting. New My Human Cat videos show up here.' : QK === 'ttshop' ? 'No TikTok Shop videos waiting. New ones show up here.' : QK === 'slides' ? 'No slideshows waiting. New ones show up here automatically.' : QK === 'etsy' ? 'No Etsy slideshows waiting. New ones show up here automatically.' : QK === 'convos' ? 'No conversation videos waiting. New ones show up here automatically.' : QK === 'stories' ? 'No stories waiting. New BashStories videos show up here automatically.' : QK === 'funny' ? 'No funny videos waiting. New ones show up here automatically.' : QK === 'toons' ? 'No toons waiting. New ones from the PC show up here automatically.' : QK === 'edits' ? 'No edits waiting. New stream edits from the PC show up here.' : 'Queue is empty. Tap + New to add a video.'}</div>`;
 }
 $('#qKind').onclick = (e) => { const b = e.target.closest('[data-k]'); if (b) { QK = b.dataset.k; localStorage.vd_qk = QK; renderQueue(); } };
 $('#qChips').onclick = (e) => { const c = e.target.closest('[data-q]'); if (c) { QF = c.dataset.q; renderQueue(); } };
@@ -1142,6 +1142,7 @@ function openItem(id) {
     <div class="field"><div class="fl">Description<span class="sp"></span><button class="copyb" data-copy="desc">Copy</button></div><div class="box">${esc(desc) || '<span class="dim">empty</span>'}</div></div>
     <button class="btn pri" data-copy="desc" style="width:100%;margin-top:12px">Copy description</button>
     <div class="field"><div class="fl">Posted to</div><div class="dests">${(q.accounts || []).map((aid) => { const t = (q.postedTo || {})[aid]; return `<div class="dest ${t ? 'done' : ''}" data-dest="${aid}"><span class="cb"></span>@${esc(acct(aid).handle)} <span class="dim">${plat(acct(aid).platform)}</span><span class="when">${t ? ago(t) + ' ago' : 'tap when posted'}</span></div>`; }).join('') || '<div class="dest dim">No accounts picked</div>'}</div></div>
+    ${/^https:\/\//.test(q.link || '') ? `<div class="field"><div class="fl">Product link<span class="sp"></span><button class="copyb" data-copy="link">Copy</button></div><div class="box" style="overflow-wrap:anywhere"><a href="${esc(q.link)}" target="_blank" rel="noopener">${esc(q.link)}</a></div></div>` : ''}
     ${q.when ? `<div class="field"><div class="fl">Planned</div><div>${whenFmt(q.when)}</div></div>` : ''}
     ${q.notes ? `<div class="field"><div class="fl">Notes</div><div class="mut">${esc(q.notes)}</div></div>` : ''}
     ${q.aiNote ? `<div class="note">Why this caption: ${esc(q.aiNote)}</div>` : ''}
@@ -1151,7 +1152,7 @@ function openItem(id) {
 $('#qSheetIn').onclick = async (e) => {
   const q = S.queue.find((x) => x.id === openId); if (!q) return;
   const c = e.target.closest('[data-copy]')?.dataset.copy;
-  if (c) { const txt = { cap: capOf(q), desc: descOf(q) }[c]; await navigator.clipboard.writeText(txt); return toast('Copied'); }
+  if (c) { const txt = { cap: capOf(q), desc: descOf(q), link: q.link }[c]; await navigator.clipboard.writeText(txt); return toast('Copied'); }
   const dest = e.target.closest('[data-dest]');
   if (dest) {
     const postedTo = { ...(q.postedTo || {}) }, id = dest.dataset.dest;
