@@ -90,3 +90,4 @@ body.nogl #sky,body.nogl #gl{display:none} body.nogl{background:linear-gradient(
 /* reduced motion */
 .calm *,.calm *::before{animation:none!important;transition:none!important}.calm .bar i{transform:none}.calm .chan,.calm .hit,.calm .card{opacity:1;transform:none;translate:none}
 .qrow.lf{grid-template-columns:112px minmax(0,1fr) auto 16px}.qrow.lf .cov{width:112px;height:63px}.lfthumb{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px}
+.qrow.lf .qt{white-space:normal;overflow:visible}@media(max-width:560px){#qKind{flex-wrap:wrap;overflow:visible}#qKind button{flex:1 0 auto}}
