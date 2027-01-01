@@ -1,6 +1,6 @@
 // VideoDash: a normal page that moves. Nothing is pinned and native scrolling is never taken over.
 // Uses the page's own globals (S, fmt, esc, openItem, ...) from index.html's inline script.
-/* global S, $, $$, fmt, sgn, esc, sum, acct, plat, thOf, capOf, kindOf, cleanTitle, openItem, idAll, ago, AL, view:writable, loadLine, loadIdeas, TOKEN */
+/* global S, $, $$, fmt, sgn, esc, sum, acct, plat, thOf, capOf, kindOf, cleanTitle, openItem, idAll, ago, AL, view:writable, loadLine, loadIdeas, loadNow, TOKEN */
 import { Color } from 'three';
 import { createWorld, planetArt, clamp, lerp, ss } from './world.js';
 
@@ -39,6 +39,7 @@ const SK = [
   ['sCrew', .5, '#05031f', '#1a0d55', '#4d1d9a', 1, .5, 0], ['sHits', .5, '#0a0226', '#3b0a5a', '#a51f7f', 1, .5, 0], ['tStats', .2, '#08052a', '#140e4a', '#291c78', .7, .2, 0], ['tStats', .95, '#12052e', '#2a0b4d', '#5b1560', .7, .25, 0],
   ['sQueue', .3, '#33063f', '#a3155f', '#ff6a4b', .4, .25, 0], ['tQueue', .5, '#1c0530', '#4c0d4f', '#8a1f56', .5, .2, 0],
   ['sApps', .3, '#022532', '#057a76', '#2fae8a', .3, .3, 0], ['tApps', .8, '#04203c', '#0c4a72', '#1a7a86', .5, .25, 0], ['sIdeas', .3, '#02021a', '#0d1048', '#2a2399', 1, .2, 0], ['tIdeas', .6, '#04031f', '#120f4a', '#2f2391', 1, .25, 0],
+  ['sLive', .3, '#03122e', '#0b2f63', '#14708a', .8, .2, 0], ['tLive', .7, '#04102c', '#0d2450', '#174f78', .8, .2, 0],
 ].map(([id, p, a, b, c, st, nb, sn]) => ({ id, p, c: [new Color(a), new Color(b), new Color(c)], st, nb, sn, y: 0 }));
 
 const box = {};
@@ -51,6 +52,7 @@ function measure() {
   for (const q of $$('.scene, .tools')) { const r = q.getBoundingClientRect(); box[q.id] = { top: r.top + y, h: r.height }; }
   for (const k of SK) { const b = box[k.id]; k.y = k.id === 'sHero' ? 0 : b.top - H * .5 + b.h * k.p; } SK.sort((a, b) => a.y - b.y);
   world?.size(); placeStars(); drawn = -1; $$('.row').forEach(arc);
+  if (held && performance.now() < held.until) go(zoneTop(held.z), true);
 }
 const near = (id) => { const b = box[id]; return b && Y > b.top - H && Y < b.top + b.h; };
 const seen = (id, a = .9, b = .25) => { if (RM) return 1; const q = box[id]; return q ? clamp((Y + H * a - q.top) / (H * (a - b))) : 0; }; // 0..1 as its top rises from a to b of the screen
@@ -146,10 +148,14 @@ function frame(now) {
   if (!dead) try { world.frame({ sky, stars: lerp(a.st, b.st, m), neb: lerp(a.nb, b.nb, m), sun: lerp(a.sn, b.sn, m), clouds: Y < box.sCrew.top - H * .55, depth: Y / H * .1, travel: Y * wu, padX: (px - .5) * W * wu, padY, arms: ss(0, .1, up), space: ss(H, H * 3, Y), pad: up > 0 && up < .6 ? 1 - up : 0, trail: rk.h ? rk.p * .8 : 0, vel, rocket: rk }, t, dt); } catch (e) { dead = true; console.error(e); document.body.classList.add('nogl'); }
 
   document.body.classList.toggle('scrolled', Y > 60);
-  const mk = Y + H * .4, z = ['ideas', 'apps', 'queue', 'stats'].find((k) => mk >= zoneTop(k)) || 'stats', v = z === 'apps' ? 'line' : z;
-  if (v !== view) { view = v; $$('#tabs button, #bnav button').forEach((b2) => b2.classList.toggle('on', b2.dataset.v === v)); history.replaceState(null, '', '#' + z); if (v === 'line' && TOKEN) loadLine(); }
+  const mk = Y + H * .4, z = ['live', 'ideas', 'apps', 'queue', 'stats'].find((k) => mk >= zoneTop(k)) || 'stats', v = z === 'apps' ? 'line' : z;
+  if (v !== view) { view = v; $$('#tabs button, #bnav button').forEach((b2) => b2.classList.toggle('on', b2.dataset.v === v)); history.replaceState(null, '', '#' + z); if (v === 'line' && TOKEN) loadLine(); if (v === 'live') loadNow(); }
 }
-const zoneTop = (z) => box[{ stats: 'sHero', queue: 'sQueue', apps: 'sApps', ideas: 'sIdeas' }[z]]?.top || 0;
+const zoneTop = (z) => box[{ stats: 'sHero', queue: 'sQueue', apps: 'sApps', ideas: 'sIdeas', live: 'sLive' }[z]]?.top || 0;
+// a jump holds its section in place while the lists above it are still loading, until you scroll yourself
+let held = null;
+const jump = (z) => { held = { z, until: performance.now() + 5000 }; go(zoneTop(z), true); };
+for (const e of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(e, () => { held = null; }, { passive: true, capture: true });
 const go = (y, now) => scrollTo({ top: y, behavior: now || RM || Math.abs(y - scrollY) > H * 4 ? 'instant' : 'smooth' });
 
 document.addEventListener('click', (e) => {
@@ -170,11 +176,11 @@ window.Story = {
     el('lSub').textContent = `total views on your ${D.chans.length} channels`;
     el('cBest').innerHTML = D.best ? `<b>+${fmt(D.best.g)}</b> best day, ${day(D.best.t)}` : '';
     buildCrew(); buildHits(); buildDeck();
-    if (!started) { started = true; const z = location.hash.slice(1); document.body.classList.add('ready'); measure(); if (['queue', 'apps', 'ideas', 'line'].includes(z)) go(zoneTop(z === 'line' ? 'apps' : z), true); loadIdeas(); loadLine(); } else later();
+    if (!started) { started = true; const z = location.hash.slice(1); document.body.classList.add('ready'); measure(); if (['queue', 'apps', 'ideas', 'line', 'live'].includes(z)) jump(z === 'line' ? 'apps' : z); loadIdeas(); loadLine(); } else later();
   },
   queue: () => { if (S) buildDeck(); later(); }, ideas: () => { const k = idAll().map((i) => i.n + i.t).join(); if (k !== starsKey) { starsKey = k; buildStars(); } later(); },
   line: () => { later(); const n = Object.values(AL?.items || {}).filter((x) => x.kind === 'digital'), r = n.filter((x) => x.status === 'review').length, l = n.filter((x) => x.status === 'approved').length; el('aBig').textContent = r || l; el('aSub').textContent = r ? `waiting for your OK, ${l} already live` : 'live on Etsy, nothing waiting'; },
-  go: (v) => { measure(); go(zoneTop(v === 'line' ? 'apps' : v), true); }, tools: (id) => { measure(); go(box[id].top - 50); },
+  go: (v) => { measure(); jump(v === 'line' ? 'apps' : v); }, refit: () => later(), tools: (id) => { measure(); go(box[id].top - 50); },
 };
 try { world = createWorld(el('sky'), el('gl')); } catch (e) { console.error(e); dead = true; document.body.classList.add('nogl'); }
 if (RM) document.body.classList.add('calm');

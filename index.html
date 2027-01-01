@@ -524,7 +524,19 @@ body.nogl #sky,body.nogl #gl{display:none} body.nogl{background:linear-gradient(
   #stars{height:54vh}#iCard{padding:14px 18px}#alX{grid-template-columns:minmax(0,1fr);gap:16px}#alX .alnote{font-size:16px}
   .kpi{padding:15px 16px}.kpi .v{font-size:28px}.chips{flex-wrap:nowrap}
 }
+/* live: what the AI is doing right now */
+#sLive{padding:13vh 4vw 0}#tLive{padding-top:30px;padding-bottom:150px;min-height:80vh}
+.nwstat{display:flex;align-items:center;gap:clamp(14px,2vw,30px)}.nwstat i{flex:none;width:clamp(22px,4vw,54px);aspect-ratio:1;border-radius:50%;background:var(--tx3);position:relative}
+.nwstat.on{color:var(--up)}.nwstat.on i{background:var(--up)}.nwstat.on i::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--up);animation:nwp 1.8s ease-out infinite}@keyframes nwp{from{opacity:.65}to{transform:scale(2.1);opacity:0}}
+.nwstat.bad{color:var(--down)}.nwstat.bad i{background:var(--down);border-radius:22%}
+.nwact{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}.nwact.old{opacity:.45}
+.nwc{min-width:0;background:#0c3b4a;border-radius:24px;padding:18px 20px}.nwc:nth-child(3n+2){background:#4a1b63}.nwc:nth-child(3n){background:#123a7c}
+.nwd{font-weight:700;font-size:14px;color:var(--up)}.nwc h3{font-family:var(--disp);font-weight:800;font-size:20px;line-height:1.15;margin:4px 0 12px;overflow-wrap:anywhere}.nww{color:#d8e6f5;font-size:14px;font-weight:600}.nww span{display:block;font-weight:500}
+.nwr{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 18px}@media (min-width:900px){#nwJobs{display:grid;grid-template-columns:1fr 1fr}}.nwr .t{font-weight:600;font-size:15.5px;white-space:normal}.nwr .sub{font-size:13.5px;color:var(--tx2);white-space:normal}.nwr.bad .t{color:var(--down)}
+.nwb{font-size:13px;font-weight:700;border-radius:999px;padding:5px 12px;white-space:nowrap}.nwb.ok{background:rgba(93,242,174,.16);color:var(--up)}.nwb.off{background:#ffb84d;color:var(--ink)}.nwb.no{background:var(--down);color:#2a0512}
+@media (max-width:759px){#sLive{padding:84px 16px 0}#tLive{padding-top:24px;padding-bottom:130px}.nwact{gap:10px}.nwc{padding:14px 16px}}
 /* reduced motion */
+.calm .nwstat i::after{animation:none!important}
 .calm *,.calm *::before{animation:none!important;transition:none!important}.calm .bar i{transform:none}.calm .chan,.calm .hit,.calm .card{opacity:1;transform:none;translate:none}
 .qrow.lf{grid-template-columns:112px minmax(0,1fr) auto 16px}.qrow.lf .cov{width:112px;height:63px}.lfthumb{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px}
 .qrow.lf .qt{white-space:normal;overflow:visible}@media(max-width:560px){#qKind{flex-wrap:wrap;overflow:visible}#qKind button{flex:1 0 auto}}
@@ -533,7 +545,7 @@ body.nogl #sky,body.nogl #gl{display:none} body.nogl{background:linear-gradient(
 <body>
 <div class="top"><div class="topin">
   <div class="brand">VideoDash</div>
-  <div class="tabs" id="tabs"><button data-v="stats" class="on">Stats</button><button data-v="queue">Queue</button><button data-v="line">Apps</button><button data-v="ideas">Ideas</button></div>
+  <div class="tabs" id="tabs"><button data-v="stats" class="on">Stats</button><button data-v="queue">Queue</button><button data-v="line">Apps</button><button data-v="ideas">Ideas</button><button data-v="live">Live</button></div>
   <div class="sp"></div>
   <span class="upd" id="upd"></span>
   <button class="ibtn" id="refreshBtn" title="Refresh stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button>
@@ -622,6 +634,15 @@ body.nogl #sky,body.nogl #gl{display:none} body.nogl{background:linear-gradient(
     <div class="idf" id="idCat"></div>
     <input class="idq" id="idQ" placeholder="Search ideas">
     <div class="tbl" id="idX"></div>
+  </div>
+</section>
+<section aria-label="Live">
+<div class="scene" id="sLive"><div class="nwstat" id="nwStat" role="status"><i aria-hidden="true"></i><h2 class="word" id="nwWord">Live</h2></div><div class="lead" id="nwSub">Checking the Mac mini...</div></div>
+
+<div class="tools" id="tLive">
+    <div class="nwact" id="nwAct"></div>
+    <div class="sec hidden" id="nwBadSec"><div class="sech"><h2>Failed in the last 6 hours</h2></div><div class="tbl" id="nwBad"></div></div>
+    <div class="sec"><div class="sech"><h2>Scheduled jobs</h2><span class="dim" id="nwCount"></span></div><div class="tbl" id="nwJobs"></div></div>
   </div>
 </section>
 </main>
@@ -724,6 +745,7 @@ body.nogl #sky,body.nogl #gl{display:none} body.nogl{background:linear-gradient(
   <button data-v="queue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>Queue</button>
   <button data-v="line"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="7" height="7" rx="1"/><rect x="14" y="4" width="7" height="7" rx="1"/><path d="M3 17h18M7 21l-2-4M17 21l2-4"/></svg>Apps</button>
 <button data-v="ideas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>Ideas</button>
+  <button data-v="live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-8 5 16 3-8h5"/></svg>Live</button>
 </nav>
 <div class="sheet" id="stSheet"><div class="sheetin" id="stSheetIn"></div></div>
 
@@ -2095,6 +2117,36 @@ setInterval(async () => {
 }, 20000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S && Date.now() - (load.t || 0) > 60000) { load.t = Date.now(); load(); } });
 
+/* ===== Live: what the AI on the Mac mini is doing (live.json on the "live" branch, written every 30 s by StationEngine/live_status.mjs) ===== */
+let NW = null, nwErr = '', nwBusy = false;
+const nwDur = (t) => { const m = Math.max(0, Math.floor((Date.now() - t) / 60000)); return m < 1 ? 'just started' : m < 60 ? `${m} min` : m < 1440 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${Math.floor(m / 1440)}d ${Math.floor(m % 1440 / 60)}h`; };
+const nwWhen = (t) => { if (!t) return ''; const m = Math.round((t - Date.now()) / 60000), d = new Date(t), at = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); return m < 1 ? 'any moment' : m < 60 ? `in ${m} min` : d.toDateString() === new Date().toDateString() ? at : m < 6 * 1440 ? `${d.toLocaleDateString([], { weekday: 'short' })} ${at}` : d.toLocaleDateString([], { month: 'short', day: 'numeric' }); };
+async function loadNow() {
+  if (nwBusy || !TOKEN) return; nwBusy = true;
+  try { NW = JSON.parse(await gh(`/contents/live.json?ref=live&t=${Date.now()}`, {}, true)); nwErr = ''; } catch (e) { nwErr = e.message; }
+  nwBusy = false; renderNow();
+}
+function renderNow() {
+  if (!NW && !nwErr) return;
+  const stale = !NW || Date.now() - NW.updated_at > 120000, down = !stale && NW.gateway !== 'up', act = NW?.active || [], n = act.length, jobs = NW?.jobs || [], on = jobs.filter((j) => j.state === 'active');
+  const next = on.filter((j) => j.next).sort((a, b) => a.next - b.next)[0];
+  const [cls, word, sub] = stale ? ['bad', 'No signal', NW ? `Last update was ${nwDur(NW.updated_at)} ago. The Mac mini may be off, asleep or offline.` : `Could not load the status: ${nwErr}`]
+    : down ? ['bad', 'Gateway down', `Discord chats and scheduled jobs are stopped until it's back.${n ? ` ${n} other thing${n > 1 ? 's' : ''} still going.` : ''}`]
+    : n ? ['on', 'Running', `${n} thing${n > 1 ? 's' : ''} going right now.`] : ['', 'Idle', `Nothing running.${next ? ` Next up: ${next.title}, ${nwWhen(next.next)}.` : ''}`];
+  $('#nwStat').className = 'nwstat ' + cls;
+  if ($('#nwWord').textContent !== word) { $('#nwWord').textContent = word; window.Story?.refit(); }
+  $('#nwSub').textContent = sub + (!stale && !down && NW.scheduler !== 'up' ? ' Scheduled jobs look stuck.' : '');
+  $('#nwAct').className = 'nwact' + (stale ? ' old' : '');
+  $('#nwAct').innerHTML = act.map((a) => `<div class="nwc"><div class="nwd">${nwDur(a.since)}</div><h3>${esc(a.title)}</h3><div class="nww">${esc(a.who)}${a.background ? `<span>${a.onlyBackground ? 'in the background' : `+ ${a.background} in the background`}</span>` : ''}</div></div>`).join('');
+  const bad = (NW?.failed || []).filter((f) => Date.now() - f.at < 6 * 3600e3);
+  $('#nwBadSec').classList.toggle('hidden', !bad.length);
+  $('#nwBad').innerHTML = bad.map((f) => `<div class="tr nwr bad"><div><div class="t">${esc(f.title)}</div><div class="sub">${esc(f.why)}${f.times > 1 ? `, ${f.times} times` : ''}, ${ago(f.at) === 'now' ? 'just now' : ago(f.at) + ' ago'}</div></div><span class="nwb ${f.fixed ? 'ok' : 'no'}">${f.fixed ? 'Working again' : 'Failed'}</span></div>`).join('');
+  $('#nwCount').textContent = jobs.length ? `${on.length} active, ${jobs.length - on.length} paused` : '';
+  $('#nwJobs').innerHTML = [...jobs].sort((a, b) => (a.state === 'paused') - (b.state === 'paused') || (a.next || 9e15) - (b.next || 9e15)).map((j) => `<div class="tr nwr"><div><div class="t">${esc(j.title)}</div><div class="sub">${j.state === 'paused' ? 'Not running until you turn it back on' : j.running ? 'Running now' : `Next: ${nwWhen(j.next) || 'not set'}${j.refill ? ', or when low' : ''}`}</div></div><span class="nwb ${j.state === 'paused' ? 'off' : 'ok'}">${j.state === 'paused' ? 'Paused' : 'Active'}</span></div>`).join('') || '<div class="tr dim">No scheduled jobs</div>';
+}
+setInterval(() => { if (view === 'live' && document.visibilityState === 'visible') loadNow(); }, 15000);
+document.addEventListener('visibilitychange', () => { if (view === 'live' && document.visibilityState === 'visible') loadNow(); });
+
 /* ===== Livestream (talks to the AI Live server running on this PC) ===== */
 const LV = 'http://localhost:4800';
 let lvES = null, lvFxDrawn = false, lvLast = null, lvRetry = null;
@@ -2161,6 +2213,6 @@ $('#lvCopy').onclick = () => { navigator.clipboard.writeText(LV + '/overlay'); $
 $('#lvPause').onclick = () => lvPost('/api/pause');
 $('#lvSkip').onclick = () => lvPost('/api/skip');
 </script>
-<script src="flight.js?v=1798750321" defer onerror="document.body.classList.add('ready','nogl','calm')"></script>
+<script src="flight.js?v=1798825834" defer onerror="document.body.classList.add('ready','nogl','calm')"></script>
 </body>
 </html>

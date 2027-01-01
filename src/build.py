@@ -46,6 +46,10 @@ main = f'''<canvas id="sky" aria-hidden="true"></canvas>
 {scene('sIdeas', '<h2 class="word">Ideas</h2><div class="lead"><b id="iBig"></b><span id="iSub"></span></div><canvas id="stars" role="img" aria-label="Every saved idea as a star, grouped by topic. The full list is below."></canvas><div id="iCard"></div>')}
 <div class="tools" id="tIdeas">{section('v-ideas')}</div>
 </section>
+<section aria-label="Live">
+{scene('sLive', '<div class="nwstat" id="nwStat" role="status"><i aria-hidden="true"></i><h2 class="word" id="nwWord">Live</h2></div><div class="lead" id="nwSub">Checking the Mac mini...</div>')}
+<div class="tools" id="tLive">{section('v-now')}</div>
+</section>
 </main>
 <div hidden>{hidden}</div>
 '''
