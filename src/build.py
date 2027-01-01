@@ -69,9 +69,9 @@ sub("function renderLine() {", "const alSee = new IntersectionObserver((es) => e
 sub("const y = window.scrollY; _rl();", "const y = window.scrollY; _rl(); window.Story?.line();")
 sub("function renderIdeas() {", "function renderIdeas() { queueMicrotask(() => window.Story?.ideas());")
 i = s.index('function renderQueue() {'); s = s[:i] + "function renderQueue() { queueMicrotask(() => window.Story?.queue());" + s[i + len('function renderQueue() {'):]
-# Videos, Roblox, TTShop, Anime, Skits; Conversations tab removed (Matthew, Dec 31 2026); other queue items stay in queue.json but are not shown
+# Videos, Roblox, TTShop, Anime, Nico (kind skits); Conversations tab removed (Matthew, Dec 31 2026); other queue items stay in queue.json but are not shown
 i = s.index('id="qKind">') + len('id="qKind">'); j = s.index('</div>', i)
-s = s[:i] + '<button data-k="videos">Videos</button><button data-k="roblox">Roblox</button><button data-k="ttshop">TTShop</button><button data-k="anime">Anime</button><button data-k="skits">Skits</button><button data-k="longform">Longform</button>' + s[j:]
+s = s[:i] + '<button data-k="videos">Videos</button><button data-k="roblox">Roblox</button><button data-k="ttshop">TTShop</button><button data-k="anime">Anime</button><button data-k="skits">Nico</button><button data-k="longform">Longform</button>' + s[j:]
 sub("QK = (['other', 'slides'].includes(localStorage.vd_qk) ? 'videos' : localStorage.vd_qk) || 'videos'", "QK = ['roblox', 'ttshop', 'anime', 'skits', 'longform'].includes(localStorage.vd_qk) ? localStorage.vd_qk : 'videos'")
 # long lists fold so the flight keeps moving
 i = s.index("$('#boX').innerHTML = hot.map((b) => {"); j = s.index("}).join('') + (watch.length", i)
