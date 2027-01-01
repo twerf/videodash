@@ -45,11 +45,11 @@ const SK = [
 const box = {};
 function canvas(id) { const c = el(id), r = c.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); c.width = r.width * d; c.height = r.height * d; c.getContext('2d').setTransform(d, 0, 0, d, 0, 0); return r; }
 function measure() {
-  W = document.documentElement.clientWidth; H = innerHeight; const y = scrollY;
+  W = document.documentElement.clientWidth; H = innerHeight;
   const n = el('mNum'); if (n.textContent) fit(n, W * (phone() ? .92 : .62), H * (phone() ? .2 : .36));
   for (const t of $$('.word')) fit(t, W * .7, H * (phone() ? .1 : .17));
   const c = canvas('mChart'); CW = c.width; CH = c.height; { const q = canvas('stars'); SH = q.height; SW = q.width; }
-  for (const q of $$('.scene, .tools')) { const r = q.getBoundingClientRect(); box[q.id] = { top: r.top + y, h: r.height }; }
+  for (const q of $$('.scene, .tools')) { const r = q.getBoundingClientRect(); box[q.id] = { top: r.top + scrollY, h: r.height }; } // read scrollY here: resizing the words above can move it
   for (const k of SK) { const b = box[k.id]; k.y = k.id === 'sHero' ? 0 : b.top - H * .5 + b.h * k.p; } SK.sort((a, b) => a.y - b.y);
   world?.size(); placeStars(); drawn = -1; $$('.row').forEach(arc);
   if (held && performance.now() < held.until) go(zoneTop(held.z), true);
