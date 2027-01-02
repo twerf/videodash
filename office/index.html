@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Video Office</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=a4a2b943">
+<link rel="stylesheet" href="style.css?v=0cbdffcc">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -13,6 +13,7 @@
   <div id="where"><b></b><span></span></div>
   <button id="all">All channels</button>
   <div id="cross"></div>
+  <button id="jump">Jump</button>
   <div id="stick" hidden><i></i></div>
   <div id="bottom">
     <div id="prompt" hidden><kbd>E</kbd><span></span></div>
@@ -22,12 +23,12 @@
       <button data-tool="2"><i>3</i><svg viewBox="0 0 24 24"><path d="M4 20l5-5M9 15c-3-6 3-11 7-8s1 8-3 6 0-9 8-9"/></svg>Whip</button>
     </div>
   </div>
-  <div id="keys">WASD to walk, Shift to run, E to use, Esc for the mouse</div>
+  <div id="keys">WASD to walk, Shift to run, Space to jump, E to use, Esc for the mouse</div>
   <div id="toast" role="status"></div>
 </div>
 <div id="start"><div>
   <h1>Video Office</h1>
-  <p>Your real channels, one room each. Walk to the meeting room to start a video.</p>
+  <p>Your real channels, one room each. Walk up to anyone and tell them what you want.</p>
   <form id="gate" hidden>
     <label for="gateKey">Your VideoDash key</label>
     <input id="gateKey" type="password" autocomplete="current-password" required>
@@ -35,10 +36,10 @@
     <p id="gateMsg" role="status"></p>
   </form>
   <button id="enter" disabled>Opening</button>
-  <p class="keys desk">WASD to walk, mouse to look, E to use, 1 2 3 for tools</p>
+  <p class="keys desk">WASD to walk, mouse to look, E to talk or use, Space to jump</p>
   <p class="keys hand">Left thumb walks, right thumb looks, tap to use things</p>
 </div></div>
 <div id="shade" hidden><section id="panel" role="dialog" aria-modal="true"></section></div>
-<script type="module" src="app.js?v=a4a2b943"></script>
+<script type="module" src="app.js?v=0cbdffcc"></script>
 </body>
 </html>
